@@ -69,6 +69,7 @@
 <div id="progress"><div id="bar-fill"></div></div>
 <div id="bar">
   <button id="guardBtn" class="primary"><i data-lucide="camera"></i><span id="guardLabel">Start eating guard</span></button>
+  <button id="calBtn"><i data-lucide="crosshair"></i><span id="calLabel">Calibrate</span></button>
   <button id="testBtn">Test overlay</button>
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">Guard is off</span></div>
 </div>
@@ -108,6 +109,9 @@
   <input type="number" id="sResume" min="1" max="60">
   <label>Looking-down sensitivity (<span id="sensVal"></span>)</label>
   <input type="range" id="sSens" min="0.55" max="0.9" step="0.01">
+  <label>Face out-of-frame grace before the video pauses (seconds)</label>
+  <input type="number" id="sGrace" min="1" max="30">
+  <button id="clearCal" style="margin-top:12px">Clear screen calibration</button>
   <label>Chew sensitivity: smallest jaw movement counted, lower = more sensitive (<span id="chewSensVal"></span>)</label>
   <input type="range" id="sChew" min="0.005" max="0.1" step="0.0025">
   <label>YouTube Data API key (optional, enables search and trending)</label>
@@ -119,26 +123,31 @@
 
 <script>
 /* ---------- settings ---------- */
-const DEF = { v: 2, limit: 90, resume: 4, sens: 0.70, chew: 0.02, key: '' };
+const DEF = { v: 3, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cal: null, key: '' };
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('eatmode') || '{}')); } catch (e) {}
-if (S.v !== 2) { S.chew = DEF.chew; S.v = 2; }   // older saved chew value used a different scale
+if (!S.v || S.v < 2) S.chew = DEF.chew;   // older saved chew value used a different scale
+if (!S.v || S.v < 3) S.sens = DEF.sens;   // more forgiving default for looking down at the screen
+S.v = 3;
 const $ = id => document.getElementById(id);
 function fillSettings() {
   $('sLimit').value = S.limit; $('sResume').value = S.resume;
   $('sSens').value = S.sens; $('sKey').value = S.key; $('sensVal').textContent = S.sens;
-  $('sChew').value = S.chew; $('chewSensVal').textContent = S.chew;
+  $('sChew').value = S.chew; $('chewSensVal').textContent = S.chew; $('sGrace').value = S.grace;
 }
 fillSettings();
 $('sSens').oninput = e => $('sensVal').textContent = e.target.value;
 $('sChew').oninput = e => $('chewSensVal').textContent = e.target.value;
 $('setBtn').onclick = () => $('settings').classList.add('open');
 $('closeSet').onclick = () => $('settings').classList.remove('open');
+function saveS() { try { localStorage.setItem('eatmode', JSON.stringify(S)); } catch (e) {} }
+$('clearCal').onclick = () => { S.cal = null; saveS(); $('clearCal').textContent = 'Calibration cleared'; updateCalBtn(); };
 $('saveSet').onclick = () => {
   S.limit = +$('sLimit').value || DEF.limit;
   S.resume = +$('sResume').value || DEF.resume;
   S.sens = +$('sSens').value;
   S.chew = +$('sChew').value || DEF.chew;
+  S.grace = +$('sGrace').value || DEF.grace;
   S.key = $('sKey').value.trim();
   try { localStorage.setItem('eatmode', JSON.stringify(S)); } catch (e) {}
   $('settings').classList.remove('open');
@@ -354,6 +363,16 @@ function drawChew() {
 $('chewReset').onclick = () => { chewTotalMs = 0; chewStreakMs = 0; chewCount = 0; chew.reset(); updateChewUI(guardOn); };
 updateChewUI(false);
 
+/* ---------- calibration: record the normal pose while looking at the screen ---------- */
+let calib = null;
+const median = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+function updateCalBtn() { $('calLabel').textContent = S.cal ? 'Recalibrate' : 'Calibrate'; }
+updateCalBtn();
+$('calBtn').onclick = () => {
+  if (!guardOn) { $('statusText').textContent = 'Start the eating guard first, then calibrate.'; return; }
+  calib = { end: performance.now() + 3000, yaw: [], pitch: [], eye: [] };
+};
+
 /* ---------- camera + MediaPipe ---------- */
 let landmarker = null, camStream = null, wakeLock = null, lastT = 0, loopTimer = null, fps = 0;
 const TICK = 100;
@@ -417,13 +436,15 @@ function detect() {
   const pitch = (nose.y - top.y) / (chin.y - top.y);
   const eyeDown = (bs(res, 'eyeLookDownLeft') + bs(res, 'eyeLookDownRight')) / 2;
   const jaw = bs(res, 'jawOpen');
-  const looking = faceOk && yaw > 0.25 && yaw < 0.75 && pitch <= S.sens && eyeDown <= 0.5;
+  let looking;
+  if (S.cal) looking = faceOk && Math.abs(yaw - S.cal.yaw) <= 0.15 && pitch <= S.cal.pitch + 0.06 && eyeDown <= S.cal.eyeDown + 0.25;
+  else looking = faceOk && yaw > 0.2 && yaw < 0.8 && pitch <= S.sens && eyeDown <= 0.7;
   // jaw signal: chin-to-nose distance relative to eye distance (works with a closed mouth), plus jawOpen
   const e1 = L[33], e2 = L[263];
   const eyeD = Math.hypot((e1.x - e2.x) * vw, (e1.y - e2.y) * vh) || 1;
   const chinD = Math.hypot((chin.x - nose.x) * vw, (chin.y - nose.y) * vh);
   const sig = chinD / eyeD + 0.5 * jaw;
-  return { face: true, faceOk, looking, sig, info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) + ' jaw ' + jaw.toFixed(2) };
+  return { face: true, faceOk, looking, sig, yaw, pitch, eyeDown, info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) + ' jaw ' + jaw.toFixed(2) + (S.cal ? ' | cal yaw ' + S.cal.yaw.toFixed(2) + ' pitch ' + S.cal.pitch.toFixed(2) + ' eyeDown ' + S.cal.eyeDown.toFixed(2) : ' | not calibrated') };
 }
 
 function tick() {
@@ -436,7 +457,7 @@ function tick() {
 
   // face gate
   if (r.faceOk) { faceOkMs += dt; faceLostMs = 0; if (!gateOpen && faceOkMs >= 800) openGate(); }
-  else { faceLostMs += dt; faceOkMs = 0; if (gateOpen && faceLostMs >= 1200) closeGate(); }
+  else { faceLostMs += dt; faceOkMs = 0; if (gateOpen && faceLostMs >= S.grace * 1000) closeGate(); }
 
   // chew timer
   if (r.faceOk && r.sig !== null) {
@@ -450,6 +471,20 @@ function tick() {
   updateChewUI(true);
   $('debug').textContent = r.info + ' | chew amp ' + chew.amp.toFixed(3) + ' (min ' + S.chew + ') | ' + fps.toFixed(0) + ' fps' + (r.face && !r.faceOk ? ' | face cut off' : '');
 
+  if (calib) {
+    if (r.faceOk) { calib.yaw.push(r.yaw); calib.pitch.push(r.pitch); calib.eye.push(r.eyeDown); }
+    const left = Math.max(0, Math.ceil((calib.end - now) / 1000));
+    $('statusText').innerHTML = '<b>Calibrating.</b> Look at the screen the way you normally watch... ' + left + 's';
+    if (now >= calib.end) {
+      if (calib.yaw.length >= 10) {
+        S.cal = { yaw: median(calib.yaw), pitch: median(calib.pitch), eyeDown: median(calib.eye) };
+        saveS(); updateCalBtn();
+        $('statusText').textContent = 'Calibrated.';
+      } else { $('statusText').textContent = 'Calibration failed: keep your whole face in view and try again.'; }
+      calib = null;
+    }
+    return;
+  }
   const looking = r.looking;
   $('dot').className = 'dot ' + (looking ? 'on' : 'away');
 
