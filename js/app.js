@@ -261,6 +261,7 @@ function tick() {
     $('debug').textContent = r.info + ' | chew amp ' + chew.amp.toFixed(3) + ' (min ' + S.chew + ') | ' + fps.toFixed(0) + ' fps' + (r.face && !r.faceOk ? ' | face cut off' : '');
   }
 
+  if (trainActive) { trainTick(r, now, dt); return; }
   if (setupActive) { setupTick(r, now); if (calibActive()) return; }
 
   const looking = r.looking;

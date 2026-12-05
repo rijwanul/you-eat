@@ -1,6 +1,6 @@
 /* Settings, theme and the parental code. Everything is stored on this device only. */
 const $ = id => document.getElementById(id);
-const DEFAULTS = { v: 5, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cals: {}, onboarded: false, video: 'XqZsoesa55w', hidden: [], custom: [], key: '', theme: 'default' };
+const DEFAULTS = { v: 5, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cals: {}, onboarded: false, video: 'XqZsoesa55w', hidden: [], custom: [], key: '', theme: 'default', train: null };
 
 function loadSettings() {
   let o = {};
