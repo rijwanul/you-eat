@@ -5,6 +5,9 @@ A YouTube player that nags you to eat. The front camera checks, on your device, 
 ## Run
 Host `index.html` over HTTPS (GitHub Pages or Cloudflare Pages), because the camera needs a secure origin. Open it on your phone, tap "Start eating guard" and allow the camera.
 
+## Chew timer
+While the guard is on, the same camera tracks jaw movement. A steady chewing rhythm is counted as chewing, and the page shows the current streak, total chewing time, chew count and chews per minute, plus a live jaw graph. Prop the phone so your mouth is visible. Talking and yawning can occasionally look like chewing. Adjust "Chew sensitivity" in settings.
+
 ## Notes
 - Search and trending need a YouTube Data API key (settings). Pasted video links work without one.
 - Face tracking uses MediaPipe in the browser. Video never leaves the device.
