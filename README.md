@@ -8,6 +8,7 @@
 ![Runs on device](https://img.shields.io/badge/camera-on--device%20only-brightgreen)
 ![No build step](https://img.shields.io/badge/build-none-blue)
 [![Live](https://img.shields.io/badge/live-rijwanul.github.io%2Fyou--eat-ff6b35)](https://rijwanul.github.io/you-eat/)
+[![Views](https://hits.sh/github.com/rijwanul/you-eat.svg?label=views&color=ff6b35)](https://hits.sh/github.com/rijwanul/you-eat/)
 
 </div>
 
@@ -62,6 +63,7 @@ YouEat is a small web app. It embeds a YouTube video and uses the phone's front 
 - The camera picture is processed on the phone and is never stored or uploaded.
 - Settings, calibration, the video list and the parental code are stored in the browser on that phone only. The code is stored as a salted hash.
 - The only outside connections are to YouTube, to play the video (and for search, if a parent adds their own YouTube API key).
+- The "views" badge at the top of this README is an image from the third-party service hits.sh. It exists only on this README page; the app itself never contacts it.
 - The parental code is a convenience lock for a child, not strong security. Clearing the site data resets it.
 - A YouTube API key placed in a web page is visible to anyone, so YouEat does not ship one. A parent can add their own key in Settings, Videos, and a short guide there explains how to get one. It stays on that device.
 - Not a medical or safety device. Always stay near a young child who is eating.
