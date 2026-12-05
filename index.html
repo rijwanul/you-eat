@@ -24,6 +24,7 @@
     <div id="playerWrap"><div id="player"></div></div>
     <aside id="side">
       <button id="guardBtn" class="primary big"><i data-lucide="camera"></i><span id="guardLabel" data-i18n="start"></span></button>
+      <button id="pickBtn" class="big"><i data-lucide="film"></i><span data-i18n="pickBtn"></span></button>
       <div id="status"><span class="dot" id="dot"></span><span id="statusText"></span></div>
       <div id="progress"><div id="bar-fill"></div></div>
       <p id="calHint" class="help" style="display:none" data-i18n="calHint"></p>
@@ -43,6 +44,15 @@
       <p id="gateText"></p>
       <button id="gateBtn" class="primary"><i data-lucide="camera"></i><span id="gateBtnLabel"></span></button>
     </div>
+  </div>
+</div>
+
+<!-- the app's own video picker: shown when a video ends, so YouTube's suggestions never appear -->
+<div id="picker" class="full">
+  <div class="sinner">
+    <div class="shead"><h2 id="pickerTitle" data-i18n="pickerTitle" style="margin:0"></h2><button id="pickerClose" class="iconbtn ghost" data-i18n-aria="closeAria"><i data-lucide="x"></i></button></div>
+    <p id="pickerMsg" class="help" style="font-size:15px"></p>
+    <div id="pickerBox"></div>
   </div>
 </div>
 
@@ -200,11 +210,26 @@
     </div>
 
     <div class="pane" id="pane-videos">
-      <h4 data-i18n="videosPlayLink"></h4>
-      <div class="row"><input type="text" id="linkIn" data-i18n-ph="linkPh"><button id="linkBtn" class="primary" data-i18n="play"></button></div>
+      <h4 data-i18n="libTitle"></h4>
+      <div id="library"></div>
+      <p class="help" data-i18n="libHelp"></p>
+      <h4 data-i18n="addTitle"></h4>
+      <div class="row"><input type="text" id="linkIn" data-i18n-ph="linkPh"><button id="linkBtn" class="primary"><i data-lucide="plus"></i><span data-i18n="addBtn"></span></button></div>
       <h4 data-i18n="apiTitle"></h4>
       <label class="field"><span data-i18n="apiKey"></span><input type="text" id="sKey" placeholder="AIza..."></label>
       <p class="help" data-i18n="apiHelp"></p>
+      <details class="tip">
+        <summary data-i18n="tipTitle"></summary>
+        <ol>
+          <li data-i18n="tipStep1"></li>
+          <li data-i18n="tipStep2"></li>
+          <li data-i18n="tipStep3"></li>
+          <li data-i18n="tipStep4"></li>
+          <li data-i18n="tipStep5"></li>
+        </ol>
+        <p class="help" data-i18n="tipNote"></p>
+        <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" data-i18n="tipLink"></a>
+      </details>
       <div class="row" style="margin-top:12px"><input type="search" id="q" data-i18n-ph="searchPh"><button id="goBtn" class="primary" aria-label="Search"><i data-lucide="search"></i></button></div>
       <div id="msg"></div>
       <div id="grid"></div>
