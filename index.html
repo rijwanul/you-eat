@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eat Mode Player</title>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --fg:#eef0f4; --muted:#9aa1ae; --accent:#ff6b35; --ok:#3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { display:flex; gap:8px; align-items:center; padding:10px 12px; position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:16px; margin:0; flex:0 0 auto; }
+  #q { flex:1; min-width:0; padding:10px; border-radius:10px; border:1px solid #2c303a; background:var(--card); color:var(--fg); font-size:15px; }
+  button { background:var(--card); color:var(--fg); border:1px solid #2c303a; padding:10px 12px; border-radius:10px; font-size:14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #playerWrap { width:100%; max-width:900px; margin:0 auto; aspect-ratio:16/9; background:#000; }
+  #playerWrap iframe, #player { width:100%; height:100%; }
+  #bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; max-width:900px; margin:0 auto; }
+  #status { font-size:13px; color:var(--muted); flex:1 1 200px; }
+  #status b { color:var(--fg); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#555; margin-right:6px; }
+  .dot.on { background:var(--ok); } .dot.away { background:var(--accent); }
+  #progress { height:4px; background:#222; max-width:900px; margin:0 auto; }
+  #progress div { height:100%; width:0; background:var(--accent); transition:width .3s linear; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; padding:12px; max-width:1100px; margin:0 auto; }
+  .card { background:var(--card); border-radius:12px; overflow:hidden; cursor:pointer; }
+  .card img { width:100%; display:block; aspect-ratio:16/9; object-fit:cover; }
+  .card div { padding:8px 10px; font-size:13px; line-height:1.3; }
+  .card small { color:var(--muted); display:block; margin-top:4px; }
+  #msg { padding:0 12px; color:var(--muted); font-size:13px; max-width:900px; margin:6px auto; }
+  #overlay { position:fixed; inset:0; background:#0b0b0d; z-index:100; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  #overlay.show { display:flex; }
+  #overlay h2 { font-size:34px; margin:0 0 10px; }
+  #overlay p { color:var(--muted); font-size:16px; margin:0 0 24px; max-width:420px; }
+  #overlay .emoji { font-size:72px; margin-bottom:12px; }
+  #settings { position:fixed; right:0; top:0; bottom:0; width:min(340px,100%); background:var(--card); z-index:50; padding:16px; transform:translateX(100%); transition:transform .2s; overflow:auto; }
+  #settings.open { transform:none; }
+  #settings label { display:block; font-size:13px; color:var(--muted); margin:14px 0 4px; }
+  #settings input[type=text], #settings input[type=number] { width:100%; padding:9px; border-radius:8px; border:1px solid #2c303a; background:var(--bg); color:var(--fg); }
+  #settings input[type=range] { width:100%; }
+  #debug { font:11px monospace; color:var(--muted); padding:0 12px; max-width:900px; margin:0 auto; }
+  #cam { position:fixed; bottom:8px; right:8px; width:90px; height:68px; border-radius:8px; object-fit:cover; transform:scaleX(-1); opacity:.6; z-index:10; display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ Eat Mode</h1>
+  <input id="q" type="search" placeholder="Search YouTube, or paste a link">
+  <button id="goBtn" class="primary">Go</button>
+  <button id="setBtn" aria-label="Settings">⚙️</button>
+</header>
+
+<div id="playerWrap"><div id="player"></div></div>
+<div id="progress"><div id="bar-fill"></div></div>
+<div id="bar">
+  <button id="guardBtn" class="primary">Start eating guard</button>
+  <button id="testBtn">Test overlay</button>
+  <div id="status"><span class="dot" id="dot"></span><span id="statusText">Guard is off</span></div>
+</div>
+<div id="debug"></div>
+<div id="msg"></div>
+<div id="grid"></div>
+
+<video id="cam" playsinline muted></video>
+
+<div id="overlay">
+  <div class="emoji">🍽️</div>
+  <h2>Eat your food!</h2>
+  <p>You have been staring at the screen for a while. Look at your plate, enjoy your meal. The video resumes when you look away for a few seconds.</p>
+  <button id="resumeBtn" class="primary">Resume now</button>
+</div>
+
+<div id="settings">
+  <h3 style="margin-top:0">Settings</h3>
+  <label>Look limit before pause (seconds)</label>
+  <input type="number" id="sLimit" min="5" max="600">
+  <label>Look away this long to resume (seconds)</label>
+  <input type="number" id="sResume" min="1" max="60">
+  <label>Looking-down sensitivity (<span id="sensVal"></span>)</label>
+  <input type="range" id="sSens" min="0.55" max="0.9" step="0.01">
+  <label>YouTube Data API key (optional, enables search and trending)</label>
+  <input type="text" id="sKey" placeholder="AIza...">
+  <p style="font-size:12px;color:var(--muted)">The key stays in this browser only. Without it you can still paste a YouTube link in the search box.</p>
+  <button id="saveSet" class="primary" style="margin-top:10px">Save</button>
+  <button id="closeSet" style="margin-top:10px">Close</button>
+</div>
+
+<script>
+/* ---------- settings ---------- */
+const DEF = { limit: 90, resume: 4, sens: 0.70, key: '' };
+let S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('eatmode') || '{}')); } catch (e) {}
+const $ = id => document.getElementById(id);
+function fillSettings() {
+  $('sLimit').value = S.limit; $('sResume').value = S.resume;
+  $('sSens').value = S.sens; $('sKey').value = S.key; $('sensVal').textContent = S.sens;
+}
+fillSettings();
+$('sSens').oninput = e => $('sensVal').textContent = e.target.value;
+$('setBtn').onclick = () => $('settings').classList.add('open');
+$('closeSet').onclick = () => $('settings').classList.remove('open');
+$('saveSet').onclick = () => {
+  S.limit = +$('sLimit').value || DEF.limit;
+  S.resume = +$('sResume').value || DEF.resume;
+  S.sens = +$('sSens').value;
+  S.key = $('sKey').value.trim();
+  try { localStorage.setItem('eatmode', JSON.stringify(S)); } catch (e) {}
+  $('settings').classList.remove('open');
+  loadTrending();
+};
+
+/* ---------- YouTube player ---------- */
+let player = null, playerReady = false, pendingId = 'dQw4w9WgXcQ';
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    videoId: pendingId,
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    events: { onReady: () => { playerReady = true; } }
+  });
+};
+function playVideo(id) {
+  pendingId = id;
+  if (playerReady) { player.loadVideoById(id); player.unMute(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function isPlaying() {
+  return playerReady && player.getPlayerState && player.getPlayerState() === YT.PlayerState.PLAYING;
+}
+
+/* ---------- search and trending ---------- */
+function extractId(t) {
+  const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(t) ? t : null;
+}
+function render(items) {
+  const g = $('grid'); g.innerHTML = '';
+  items.forEach(v => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<img loading="lazy"><div></div>';
+    c.querySelector('img').src = v.thumb;
+    c.querySelector('div').innerHTML = '';
+    c.querySelector('div').append(document.createTextNode(v.title));
+    const s = document.createElement('small'); s.textContent = v.channel; c.querySelector('div').append(s);
+    c.onclick = () => playVideo(v.id);
+    g.appendChild(c);
+  });
+}
+function mapItems(arr) {
+  return arr.map(i => ({
+    id: typeof i.id === 'string' ? i.id : i.id.videoId,
+    title: i.snippet.title, channel: i.snippet.channelTitle,
+    thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default).url
+  }));
+}
+async function loadTrending() {
+  if (!S.key) { $('msg').textContent = 'Add a YouTube API key in settings for search and trending. You can still paste a video link above.'; $('grid').innerHTML = ''; return; }
+  $('msg').textContent = 'Loading trending...';
+  try {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=16&videoEmbeddable=true&key=' + encodeURIComponent(S.key));
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message);
+    render(mapItems(j.items)); $('msg').textContent = 'Trending';
+  } catch (e) { $('msg').textContent = 'Could not load trending: ' + e.message; }
+}
+async function doSearch() {
+  const t = $('q').value.trim(); if (!t) return;
+  const id = extractId(t);
+  if (id) { playVideo(id); return; }
+  if (!S.key) { $('msg').textContent = 'Search needs an API key (settings). Paste a video link instead.'; return; }
+  $('msg').textContent = 'Searching...';
+  try {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=16&q=' + encodeURIComponent(t) + '&key=' + encodeURIComponent(S.key));
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message);
+    render(mapItems(j.items)); $('msg').textContent = 'Results for "' + t + '"';
+  } catch (e) { $('msg').textContent = 'Search failed: ' + e.message; }
+}
+$('goBtn').onclick = doSearch;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+loadTrending();
+
+/* ---------- overlay / guard state ---------- */
+let overlayOn = false, lookMs = 0, awayMs = 0, guardOn = false;
+function showOverlay() {
+  if (overlayOn) return; overlayOn = true;
+  if (playerReady) { player.pauseVideo(); player.mute(); }
+  $('overlay').classList.add('show');
+  awayMs = 0;
+}
+function hideOverlay() {
+  if (!overlayOn) return; overlayOn = false;
+  $('overlay').classList.remove('show');
+  if (playerReady) { player.unMute(); player.playVideo(); }
+  lookMs = 0; awayMs = 0;
+}
+$('resumeBtn').onclick = hideOverlay;
+$('testBtn').onclick = showOverlay;
+
+/* ---------- camera + MediaPipe ---------- */
+let landmarker = null, camStream = null, wakeLock = null, lastT = 0, loopTimer = null;
+const TICK = 200;
+
+async function startGuard() {
+  $('statusText').textContent = 'Loading face model...';
+  try {
+    if (!landmarker) {
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      landmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' },
+        runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true
+      });
+    }
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
+    const cam = $('cam'); cam.srcObject = camStream; await cam.play(); cam.style.display = 'block';
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    guardOn = true; lookMs = 0; awayMs = 0; lastT = performance.now();
+    $('guardBtn').textContent = 'Stop eating guard';
+    loopTimer = setInterval(tick, TICK);
+  } catch (e) {
+    $('statusText').textContent = 'Could not start: ' + e.message + ' (camera needs HTTPS and permission)';
+  }
+}
+function stopGuard() {
+  guardOn = false; clearInterval(loopTimer);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; $('cam').style.display = 'none';
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  $('guardBtn').textContent = 'Start eating guard';
+  $('statusText').textContent = 'Guard is off'; $('dot').className = 'dot';
+  $('bar-fill').style.width = '0'; $('debug').textContent = '';
+}
+$('guardBtn').onclick = () => guardOn ? stopGuard() : startGuard();
+
+function bs(res, name) {
+  const c = res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
+  const f = c && c.find(x => x.categoryName === name); return f ? f.score : 0;
+}
+function detectLooking() {
+  const res = landmarker.detectForVideo($('cam'), performance.now());
+  if (!res.faceLandmarks || !res.faceLandmarks.length) return { face: false, looking: false, info: 'no face' };
+  const L = res.faceLandmarks[0];
+  const nose = L[1], left = L[234], right = L[454], top = L[10], chin = L[152];
+  const yaw = (nose.x - left.x) / (right.x - left.x);
+  const pitch = (nose.y - top.y) / (chin.y - top.y);
+  const eyeDown = (bs(res, 'eyeLookDownLeft') + bs(res, 'eyeLookDownRight')) / 2;
+  const facingYaw = yaw > 0.25 && yaw < 0.75;
+  const headDown = pitch > S.sens;
+  const eyesDown = eyeDown > 0.5;
+  const looking = facingYaw && !headDown && !eyesDown;
+  return { face: true, looking, info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) };
+}
+
+function tick() {
+  if (!guardOn || !landmarker) return;
+  const now = performance.now(), dt = now - lastT; lastT = now;
+  let r;
+  try { r = detectLooking(); } catch (e) { return; }
+  $('debug').textContent = r.info;
+  const looking = r.looking;
+  $('dot').className = 'dot ' + (looking ? 'on' : 'away');
+
+  if (overlayOn) {
+    if (!looking) awayMs += dt; else awayMs = 0;
+    $('statusText').innerHTML = '<b>Eat time.</b> Look away ' + Math.max(0, S.resume - awayMs / 1000).toFixed(0) + 's more to resume';
+    if (awayMs >= S.resume * 1000) hideOverlay();
+    return;
+  }
+  if (!isPlaying()) {
+    $('statusText').textContent = 'Waiting for video to play'; return;
+  }
+  if (looking) { lookMs += dt; awayMs = 0; }
+  else { awayMs += dt; if (awayMs > 1500) lookMs = 0; }
+  const pct = Math.min(100, lookMs / (S.limit * 1000) * 100);
+  $('bar-fill').style.width = pct + '%';
+  $('statusText').innerHTML = looking
+    ? 'Watching for <b>' + Math.floor(lookMs / 1000) + 's</b> of ' + S.limit + 's'
+    : 'Looking away. Good.';
+  if (lookMs >= S.limit * 1000) showOverlay();
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && guardOn && !wakeLock) {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+});
+</script>
+</body>
+</html>
