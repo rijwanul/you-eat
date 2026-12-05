@@ -2,6 +2,9 @@
 
 A YouTube player that nags you to eat. The front camera checks, on your device, whether you are looking at the screen. After about 90 seconds of continuous looking, the video pauses and mutes and an overlay tells you to eat. It clears once you look away for a few seconds.
 
+## Parental code and settings
+On first launch a parent sets a 4-digit code. The code locks Settings, stopping the camera and the resume button on the eat screen. Settings hold the theme (Default, Light or Dark), videos, eating guard timings, camera and calibration tools, and the chew timer. The code is stored as a salted hash on the device only and cannot be recovered.
+
 ## Run
 Host `index.html` over HTTPS (GitHub Pages or Cloudflare Pages), because the camera needs a secure origin. Open it on your phone, tap "Start eating guard" and allow the camera.
 
