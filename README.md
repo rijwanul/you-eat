@@ -1,6 +1,6 @@
 <div align="center">
 
-# You Eat
+# YouEat
 
 **A kids' video player that asks your child to eat when they stare at the screen too long.**
 
@@ -15,11 +15,11 @@ Assalamualaikum, and welcome.
 
 ## Our goal
 
-Many children will only eat while a video plays, and then forget to chew while they stare at the screen. You Eat keeps the video as a friendly helper instead of a distraction. While the child eats and looks around, the video plays. When the child stares at it for too long, the video pauses and mutes, and a screen asks them to look at their plate and eat.
+Many children will only eat while a video plays, and then forget to chew while they stare at the screen. YouEat keeps the video as a friendly helper instead of a distraction. While the child eats and looks around, the video plays. When the child stares at it for too long, the video pauses and mutes, and a screen asks them to look at their plate and eat.
 
 ## About
 
-You Eat is a small web app. It embeds a YouTube video and uses the phone's front camera to see whether the child is looking at the screen. There is no account, no server of ours and no recording. The face tracking runs inside the browser on the phone, and nothing about the child leaves the device.
+YouEat is a small web app. It embeds a YouTube video and uses the phone's front camera to see whether the child is looking at the screen. There is no account, no server of ours and no recording. The face tracking runs inside the browser on the phone, and nothing about the child leaves the device.
 
 ## What makes it different
 
@@ -28,9 +28,10 @@ You Eat is a small web app. It embeds a YouTube video and uses the phone's front
 - **It learns your child.** A short calibration and a training mode fit the thresholds to how this child sits, looks and chews.
 - **A chew timer.** Jaw movement is tracked to show chewing streaks, total chewing time and chews per minute.
 - **The video only plays while the whole face is in view.** A short grace period lets the child turn away for a bite.
-- **A curated, safe video list.** 12 suggested videos (4 general kids, 4 Bengali, 4 Islamic). When a video ends, the app returns to its own picker, so YouTube's suggested videos never show.
+- **A curated, safe video list.** 12 suggested videos (4 Islamic, 4 Bengali, 4 others). When a video ends, the app returns to its own picker, so YouTube's suggested videos never show.
 - **Parent controls.** A 4-digit parental code locks the settings, stopping the camera and the resume button.
-- **Light, Dark or follow the phone**, in portrait or landscape.
+- **Light, Dark or follow the phone.** In landscape the video fills the screen and the controls float over it.
+- **Rotation aware.** Turning the phone to an orientation that is not calibrated pauses the video and runs a quick calibration, with checks so a child cannot make the guard lenient. A parent can skip the checks with the code.
 
 ## Screenshots
 
@@ -62,7 +63,7 @@ You Eat is a small web app. It embeds a YouTube video and uses the phone's front
 - Settings, calibration, the video list and the parental code are stored in the browser on that phone only. The code is stored as a salted hash.
 - The only outside connections are to YouTube, to play the video (and for search, if a parent adds their own YouTube API key).
 - The parental code is a convenience lock for a child, not strong security. Clearing the site data resets it.
-- A YouTube API key placed in a web page is visible to anyone, so You Eat does not ship one. A parent can add their own key in Settings, Videos, and a short guide there explains how to get one. It stays on that device.
+- A YouTube API key placed in a web page is visible to anyone, so YouEat does not ship one. A parent can add their own key in Settings, Videos, and a short guide there explains how to get one. It stays on that device.
 - Not a medical or safety device. Always stay near a young child who is eating.
 
 ### Known limits

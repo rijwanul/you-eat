@@ -1,6 +1,6 @@
 {
-  "name": "You Eat",
-  "short_name": "You Eat",
+  "name": "YouEat",
+  "short_name": "YouEat",
   "description": "A video player that asks your child to eat when they stare at the screen too long.",
   "start_url": "./index.html",
   "scope": "./",

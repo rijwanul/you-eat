@@ -198,6 +198,7 @@ function stopGuard() {
   updateCamPlacement();
 }
 $('guardBtn').onclick = async () => {
+  if (curOrient() === 'landscape' && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   if (guardOn) { if (await requirePin()) stopGuard(); } else openSetup(S.onboarded ? 'session' : 'first');
 };
 
@@ -306,3 +307,23 @@ function boot() {
   try { if (window.lucide) lucide.createIcons(); } catch (e) {}
 }
 boot();
+
+
+/* ---------- rotation: the camera sits somewhere else, so the new orientation needs its own calibration ---------- */
+function onRotate() {
+  bumpUI();
+  setTimeout(() => {
+    updateCamPlacement();
+    if (!guardOn || !S.onboarded || setupActive || trainActive || getCal()) return;   // a calibrated orientation just continues; the face gate still applies
+    try { if (isPlaying()) { player.pauseVideo(); pausedByRotate = true; } } catch (e) {}
+    openSetup('rotate');
+  }, 400);
+}
+if (window.matchMedia) { const mq = matchMedia('(orientation: landscape)'); (mq.addEventListener ? mq.addEventListener('change', onRotate) : mq.addListener(onRotate)); }
+
+/* ---------- landscape: controls float over the video and fade out while it plays ---------- */
+let lastBump = performance.now();
+function bumpUI() { lastBump = performance.now(); document.body.classList.remove('ui-idle'); }
+setInterval(() => { if (performance.now() - lastBump > 4000 && guardOn && isPlaying() && !settingsOpen) document.body.classList.add('ui-idle'); }, 1000);
+['pointerdown', 'pointermove', 'keydown'].forEach(ev => document.addEventListener(ev, bumpUI, { passive: true }));
+$('wake').addEventListener('pointerdown', bumpUI);

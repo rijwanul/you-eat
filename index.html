@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
-<title>You Eat</title>
+<title>YouEat</title>
 <script>
   /* apply the saved theme before the first paint */
   try { var o = JSON.parse(localStorage.getItem('eatmode') || '{}'); if (o.theme) document.documentElement.dataset.theme = o.theme; } catch (e) {}
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="You Eat">
+<meta name="apple-mobile-web-app-title" content="YouEat">
 <meta name="description" content="A kid-friendly video player that asks your child to eat when they stare at the screen too long. Everything runs on the device.">
 <script src="vendor/lucide/lucide.min.js"></script>
 <link rel="stylesheet" href="css/app.css">
@@ -39,6 +39,7 @@
   </main>
 </div>
 
+<div id="wake"></div>
 <video id="cam" class="parked" playsinline muted></video>
 
 <!-- shown when the video may not play: camera off, or the whole face is not in view -->
@@ -121,6 +122,7 @@
         <div class="cs" data-cs="intro">
           <i data-lucide="crosshair" class="big"></i><h2 data-i18n="stepCalTitle"></h2><p data-i18n="stepCalText"></p>
           <button id="calStart" class="primary big" data-i18n="calStartBtn"></button>
+          <button class="calSkip ghost" data-i18n="calSkipBtn"></button>
         </div>
         <div class="cs" data-cs="running">
           <h2 data-i18n="calRunning"></h2>
@@ -132,8 +134,10 @@
           <button id="calDoneNext" class="primary big" data-i18n="cont"></button>
         </div>
         <div class="cs" data-cs="fail">
-          <i data-lucide="circle-alert" class="big"></i><h2 data-i18n="calFailTitle"></h2><p data-i18n="calFailText"></p>
+          <i data-lucide="circle-alert" class="big"></i><h2 data-i18n="calFailTitle"></h2><p id="calFailText" data-i18n="calFailText"></p>
+          <p class="err" id="calFailExtra"></p>
           <button id="calRetry" class="primary big" data-i18n="tryAgain"></button>
+          <button class="calSkip ghost" data-i18n="calSkipBtn"></button>
         </div>
       </section>
 
