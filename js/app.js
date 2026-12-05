@@ -52,7 +52,7 @@ function updateCamPlacement() {
 }
 
 /* ---------- YouTube player ---------- */
-let player = null, playerReady = false, pendingId = 'F4hB1CemnmI';
+let player = null, playerReady = false, pendingId = S.video;
 const ytTag = document.createElement('script');
 ytTag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(ytTag);
@@ -64,7 +64,9 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => { playerReady = true; },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING && !gateOpen) { player.pauseVideo(); pausedByGate = true; showGate(); }
-      }
+        if (e.data === YT.PlayerState.ENDED) { pickerPaused = false; showPicker(t('pickerEnded')); try { player.stopVideo(); } catch (err) {} }
+      },
+      onError: () => { pickerPaused = false; showPicker(t('pickerError')); }
     }
   });
 };
@@ -76,6 +78,27 @@ function playVideo(id) {
 function isPlaying() {
   return playerReady && player.getPlayerState && player.getPlayerState() === YT.PlayerState.PLAYING;
 }
+
+/* ---------- the app's own picker (the child chooses here; YouTube's suggestions never show) ---------- */
+let pickerPaused = false;
+function showPicker(msg) {
+  if (isPlaying()) { player.pauseVideo(); pickerPaused = true; }
+  $('pickerMsg').textContent = msg || '';
+  renderVideoPicker($('pickerBox'), { selected: S.video, onPick: chooseVideo, keepSelection: false });
+  $('picker').classList.add('show');
+}
+function hidePicker() {
+  $('picker').classList.remove('show');
+  if (pickerPaused && gateOpen && !overlayOn && playerReady) player.playVideo();
+  pickerPaused = false;
+}
+function chooseVideo(id) {
+  pickerPaused = false; S.video = id; saveS();
+  $('picker').classList.remove('show');
+  playVideo(id);
+}
+$('pickBtn').onclick = () => showPicker('');
+$('pickerClose').onclick = hidePicker;
 
 /* ---------- eat screen ---------- */
 let overlayOn = false, lookMs = 0, awayMs = 0;

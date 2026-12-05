@@ -1,6 +1,6 @@
 /* Settings, theme and the parental code. Everything is stored on this device only. */
 const $ = id => document.getElementById(id);
-const DEFAULTS = { v: 5, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cals: {}, onboarded: false, video: 'F4hB1CemnmI', key: '', theme: 'default' };
+const DEFAULTS = { v: 5, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cals: {}, onboarded: false, video: 'XqZsoesa55w', hidden: [], custom: [], key: '', theme: 'default' };
 
 function loadSettings() {
   let o = {};
@@ -11,6 +11,8 @@ function loadSettings() {
   if (s.cal) { s.cals = Object.assign({}, s.cals); if (!s.cals.portrait) s.cals.portrait = s.cal; }   // older single calibration
   delete s.cal;
   s.cals = s.cals || {};
+  s.hidden = Array.isArray(s.hidden) ? s.hidden.slice() : [];
+  s.custom = Array.isArray(s.custom) ? s.custom.slice() : [];
   s.v = DEFAULTS.v;
   return s;
 }
@@ -28,6 +30,8 @@ function applyTheme() {
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = dark ? '#0f1115' : '#f5f6f8';
 }
+
+function icons() { try { if (window.lucide) lucide.createIcons(); } catch (e) {} }
 
 function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');

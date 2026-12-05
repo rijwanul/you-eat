@@ -19,7 +19,7 @@ function selectTab(name) {
     if (b.dataset.tab === name && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
-  if (name === 'videos') loadTrending();
+  if (name === 'videos') { renderLibrary(); loadTrending(); }
   if (name === 'chew') updateChewUI(guardOn);
   updateCamPlacement();
 }
@@ -64,13 +64,56 @@ $('clearCal').onclick = () => { setCal(null); updateCalBtn(); toast(t('calCleare
 $('testBtn').onclick = () => { closeSettings(); showOverlay(); };
 $('chewReset').onclick = () => resetChew();
 
-/* ---------- videos: link, search, trending (parent only) ---------- */
+/* ---------- videos: library, add by link, search and trending (parent only) ---------- */
+const OEMBED = 'https://www.youtube.com/oembed?format=json&url=';
 function extractId(txt) {
   const m = txt.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
   if (m) return m[1];
   return /^[A-Za-z0-9_-]{11}$/.test(txt) ? txt : null;
 }
-function playFromSettings(id) { S.video = id; saveS(); closeSettings(); playVideo(id); }
+function iconBtn(icon, aria, onClick) {
+  const b = document.createElement('button'); b.setAttribute('aria-label', aria);
+  const i = document.createElement('i'); i.setAttribute('data-lucide', icon); b.appendChild(i);
+  b.onclick = onClick; return b;
+}
+function renderLibrary() {
+  const box = $('library'); box.innerHTML = '';
+  SUGGESTED.concat(customVideos()).forEach(v => {
+    const custom = v.group === 'added', hidden = S.hidden.includes(v.id);
+    const row = document.createElement('div'); row.className = 'libitem' + (hidden ? ' off' : '');
+    const img = document.createElement('img'); img.src = thumbUrl(v.id); img.alt = ''; img.loading = 'lazy';
+    const meta = document.createElement('div'); meta.className = 'meta'; meta.append(document.createTextNode(v.title));
+    const sm = document.createElement('small'); sm.textContent = (v.channel ? v.channel + ' · ' : '') + t(GROUP_KEY[v.group]); meta.appendChild(sm);
+    row.append(img, meta);
+    if (custom) {
+      row.appendChild(iconBtn('trash-2', t('removeAria'), () => { S.custom = S.custom.filter(c => c.id !== v.id); saveS(); renderLibrary(); toast(t('removed')); }));
+    } else {
+      row.appendChild(iconBtn(hidden ? 'eye-off' : 'eye', t(hidden ? 'showAria' : 'hideAria'), () => {
+        S.hidden = hidden ? S.hidden.filter(x => x !== v.id) : S.hidden.concat(v.id); saveS(); renderLibrary(); toast(t(hidden ? 'shownToast' : 'hiddenToast'));
+      }));
+    }
+    box.appendChild(row);
+  });
+  icons();
+}
+/* adds a video to the kids' list; videos that do not allow embedding are refused */
+async function addVideo(id, title, channel) {
+  if (SUGGESTED.some(v => v.id === id)) {
+    if (S.hidden.includes(id)) { S.hidden = S.hidden.filter(x => x !== id); saveS(); renderLibrary(); toast(t('shownToast')); } else toast(t('alreadyThere'));
+    return false;
+  }
+  if (S.custom.some(c => c.id === id)) { toast(t('alreadyThere')); return false; }
+  const info = { title: title || '', channel: channel || '' };
+  try {
+    const r = await fetch(OEMBED + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+    if (r.status === 401 || r.status === 403) { toast(t('noEmbed')); return false; }
+    if (r.status === 404 || r.status === 400) { toast(t('notYT')); return false; }
+    if (r.ok) { const j = await r.json(); info.title = info.title || j.title; info.channel = info.channel || j.author_name; }
+  } catch (e) { /* offline or blocked: add it with a plain name */ }
+  S.custom.push({ id, title: info.title || 'My video', channel: info.channel });
+  saveS(); renderLibrary(); toast(t('added'));
+  return true;
+}
 function renderResults(items) {
   const g = $('grid'); g.innerHTML = '';
   items.forEach(v => {
@@ -78,8 +121,9 @@ function renderResults(items) {
     const img = document.createElement('img'); img.loading = 'lazy'; img.src = v.thumb; img.alt = '';
     const d = document.createElement('div'); d.append(document.createTextNode(v.title));
     const s = document.createElement('small'); s.textContent = v.channel; d.append(s);
+    const add = document.createElement('span'); add.className = 'add'; add.textContent = '+ ' + t('addBtn'); d.append(add);
     c.append(img, d);
-    c.onclick = () => playFromSettings(v.id);
+    c.onclick = () => addVideo(v.id, v.title, v.channel);
     g.appendChild(c);
   });
 }
@@ -103,11 +147,11 @@ async function loadTrending() {
 async function doSearch() {
   const q = $('q').value.trim(); if (!q) return;
   const id = extractId(q);
-  if (id) { playFromSettings(id); return; }
+  if (id) { addVideo(id); return; }
   if (!S.key) { $('msg').textContent = t('needKeySearch'); return; }
   $('msg').textContent = t('searching');
   try {
-    const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=16&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(S.key));
+    const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=16&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(S.key));
     const j = await r.json();
     if (j.error) throw new Error(j.error.message);
     renderResults(mapItems(j.items)); $('msg').textContent = t('resultsFor', { q });
@@ -116,7 +160,8 @@ async function doSearch() {
 $('goBtn').onclick = doSearch;
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 $('sKey').addEventListener('change', () => { S.key = $('sKey').value.trim(); saveS(); loadTrending(); });
-$('linkBtn').onclick = () => {
+$('linkBtn').onclick = async () => {
   const id = extractId($('linkIn').value.trim());
-  if (id) { $('linkIn').value = ''; playFromSettings(id); } else toast('Not a YouTube link');
+  if (!id) { toast(t('notYT')); return; }
+  if (await addVideo(id)) $('linkIn').value = '';
 };

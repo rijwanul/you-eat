@@ -153,16 +153,9 @@ function finishCal() {
 
 /* ---- step: choose a video ---- */
 function enterVideo() {
-  const g = $('setupVideos'); g.innerHTML = '';
-  const list = SUGGESTED.some(v => v.id === setupVideo) ? SUGGESTED : [videoInfo(setupVideo)].concat(SUGGESTED);
-  list.forEach(v => {
-    const b = document.createElement('button'); b.className = 'sv' + (v.id === setupVideo ? ' sel' : '');
-    const img = document.createElement('img'); img.src = thumbUrl(v.id); img.alt = ''; img.loading = 'lazy';
-    const s = document.createElement('span'); s.textContent = v.title;
-    b.append(img, s);
-    b.onclick = () => { setupVideo = v.id; g.querySelectorAll('.sv').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
-    g.appendChild(b);
-  });
+  const list = allVideos();
+  if (!list.some(v => v.id === setupVideo) && list.length) setupVideo = list[0].id;
+  renderVideoPicker($('setupVideos'), { selected: setupVideo, onPick: id => { setupVideo = id; } });
 }
 $('videoNext').onclick = () => goStep(setupI + 1);
 
