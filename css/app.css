@@ -49,12 +49,22 @@ header { display:flex; align-items:center; gap:8px; padding:10px 14px; }
 #progress { height:6px; background:var(--card2); border-radius:4px; overflow:hidden; }
 #progress div { height:100%; width:0; background:var(--accent); transition:width .3s linear; }
 
-/* landscape: video on the left, controls in a narrow column on the right */
+/* landscape: the video fills the screen; the controls float over it and fade out while it plays */
+#wake { display:none; }
 @media (orientation: landscape) {
-  header { padding:6px 12px; }
-  #stage { flex-direction:row; align-items:flex-start; padding:0 12px 10px; gap:14px; }
-  #playerWrap { margin:0; width:auto; height:calc(100dvh - 62px); max-width:calc(100vw - 270px); flex:0 1 auto; }
-  #side { width:230px; flex:0 0 230px; margin:0; }
+  #app { min-height:0; }
+  header { position:fixed; top:8px; right:8px; z-index:30; padding:0; transition:opacity .3s; }
+  header .brand, header .spacer { display:none; }
+  #stage { padding:0; display:block; }
+  #playerWrap { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; aspect-ratio:auto; border-radius:0; margin:0; }
+  #side { position:fixed; top:8px; right:60px; z-index:30; width:auto; max-width:none; flex-direction:row; align-items:center; gap:8px; transition:opacity .3s; }
+  #side button.big { width:auto; padding:9px 14px; font-size:15px; background:rgba(15,17,21,.78); backdrop-filter:blur(6px); }
+  #side button.primary.big { background:var(--accent); }
+  #status { position:fixed; left:10px; bottom:10px; background:rgba(15,17,21,.72); color:#fff; padding:5px 10px; border-radius:14px; font-size:13px; transition:opacity .3s; }
+  #progress { position:fixed; left:0; right:0; top:0; height:4px; border-radius:0; z-index:30; background:rgba(255,255,255,.15); }
+  #calHint { display:none !important; }
+  body.ui-idle header, body.ui-idle #side, body.ui-idle #status { opacity:0; pointer-events:none; }
+  body.ui-idle #wake { display:block; position:fixed; top:0; right:0; width:140px; height:60px; z-index:31; }
 }
 
 /* ---------- full screen overlays ---------- */

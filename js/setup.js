@@ -1,7 +1,7 @@
 /* Guided setup: camera permission, phone placement, calibration with a moving pointer, video choice, start.
    Modes: 'first' (after the parental code is set), 'session' (each new meal), 'calibrate' (from Settings). */
 let setupActive = false, setupMode = 'first', setupSteps = [], setupI = 0, setupVideo = null;
-let calibRun = null, lightT = 0;
+let calibRun = null, lightT = 0, calSkipChecks = false, pausedByRotate = false;
 
 /* where the pointer goes, in percent of the imaginary video area: the centre first, then the four corners */
 const CAL_PLAN = [
@@ -22,8 +22,9 @@ function calibActive() { return !!calibRun; }
 function openSetup(mode) {
   setupMode = mode;
   setupSteps = mode === 'first' ? ['camera', 'place', 'calibrate', 'video', 'ready']
-    : mode === 'session' ? ['place', 'calibrate', 'video', 'ready'] : ['calibrate'];
-  setupI = 0; calibRun = null; setupActive = true;
+    : mode === 'session' ? ['place', 'calibrate', 'video', 'ready']
+    : mode === 'rotate' ? ['place', 'calibrate'] : ['calibrate'];
+  setupI = 0; calibRun = null; setupActive = true; calSkipChecks = false;
   setupVideo = S.video || SUGGESTED[0].id;
   $('setup').classList.add('show');
   renderStep();
@@ -32,6 +33,10 @@ function closeSetup() {
   setupActive = false; calibRun = null;
   $('setup').classList.remove('show');
   updateCamPlacement();
+  if (pausedByRotate) {   // the rotation paused the video; carry on once the new orientation is set up
+    pausedByRotate = false;
+    try { if (playerReady && gateOpen && !overlayOn) player.playVideo(); } catch (e) {}
+  }
 }
 function goStep(i) { setupI = clamp(i, 0, setupSteps.length - 1); renderStep(); }
 
@@ -46,6 +51,7 @@ function renderStep() {
     $('setupStepOf').textContent = t('stepOf', { n: cur + 1, m: total });
   } else $('setupStepOf').textContent = t('stepCalTitle');
   $('setupBack').style.visibility = setupI > 0 ? 'visible' : 'hidden';
+  $('setupClose').style.visibility = setupMode === 'rotate' ? 'hidden' : 'visible';   // after a rotation the calibration is required
   updateCamPlacement();
   ({ camera: enterCamera, place: enterPlace, calibrate: enterCalibrate, video: enterVideo, ready: enterReady })[name]();
 }
@@ -89,19 +95,22 @@ function showCal(name) { document.querySelectorAll('#setup .cs').forEach(c => c.
 function enterCalibrate() {
   calibRun = null;
   const o = t(curOrient());
-  $('calDoneNext').textContent = t(setupMode === 'calibrate' ? 'done' : 'cont');
-  if (setupMode === 'session') {
-    // a child starting a meal cannot recalibrate: that needs the parent
-    if (getCal()) { $('calSavedText').textContent = t('calSavedText', { o }); showCal('saved'); }
-    else { $('calParentText').textContent = t('calParentText', { o }); showCal('parent'); }
-  } else showCal('intro');
+  $('calDoneNext').textContent = t(setupMode === 'calibrate' || setupI >= setupSteps.length - 1 ? 'done' : 'cont');
+  $('calFailText').textContent = t('calFailText');
+  document.querySelectorAll('.calSkip').forEach(b => { b.style.display = (setupMode === 'session' || setupMode === 'rotate') ? '' : 'none'; });
+  // a child starting a meal can calibrate a new orientation; redoing a saved one needs the parent
+  if (setupMode === 'session' && getCal()) { $('calSavedText').textContent = t('calSavedText', { o }); showCal('saved'); }
+  else showCal('intro');
 }
 $('calSavedNext').onclick = () => goStep(setupI + 1);
 $('calRedo').onclick = async () => { if (await requirePin()) showCal('intro'); };
 $('calParentGo').onclick = async () => { if (await requirePin()) showCal('intro'); };
 $('calStart').onclick = startCalRun;
 $('calRetry').onclick = startCalRun;
-$('calDoneNext').onclick = () => { if (setupMode === 'calibrate') closeSetup(); else goStep(setupI + 1); };
+$('calDoneNext').onclick = () => { if (setupMode === 'calibrate' || setupI >= setupSteps.length - 1) closeSetup(); else goStep(setupI + 1); };
+document.querySelectorAll('.calSkip').forEach(b => { b.onclick = async () => {
+  if (await requirePin()) { calSkipChecks = true; toast(t('calChecksOff')); startCalRun(); }
+}; });
 
 function movePointer(ph) { for (const id of ['calDot', 'calPointer']) { $(id).style.left = ph.x + '%'; $(id).style.top = ph.y + '%'; } }
 function startCalRun() {
@@ -142,10 +151,21 @@ function computeCal(run) {
     tolEye: clamp(de * 1.3 + 0.10, 0.20, 0.40)
   });
 }
+/* a child can calibrate on their own, so the result must look like someone watching the screen */
+function calPlausible(c, run) {
+  if (Math.abs(c.yaw - 0.5) > 0.3 || c.pitch > 0.82 || c.eyeDown > 0.6) return false;   // head turned far away or looking down
+  if (c.tolYaw >= 0.25 || c.tolPitch >= 0.12 || c.tolEye >= 0.40) return false;           // looked all over the place
+  if (run.corner.length < 8) return false;
+  const rg = k => { const v = run.corner.map(s => s[k]); return Math.max(...v) - Math.min(...v); };
+  return rg('yaw') >= 0.015 || rg('pitch') >= 0.015 || rg('eye') >= 0.03;                   // the eyes or head followed the pointer
+}
 function finishCal() {
   const run = calibRun; calibRun = null;
   const c = computeCal(run);
-  if (!c) { showCal('fail'); return; }
+  if (!c) { $('calFailText').textContent = t('calFailText'); showCal('fail'); return; }
+  if ((setupMode === 'session' || setupMode === 'rotate') && !calSkipChecks && !calPlausible(c, run)) {
+    $('calFailText').textContent = t('calCheckFail'); showCal('fail'); return;
+  }
   setCal(c); updateCalBtn();
   $('calDoneText').textContent = t('calDoneText', { o: t(curOrient()) });
   showCal('done');

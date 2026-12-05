@@ -1,5 +1,5 @@
 /* Offline shell + cached assets. YouTube itself always needs the network. Bump VERSION on each release. */
-const VERSION = 'youeat-v1';
+const VERSION = 'youeat-v2';
 const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/strings.js', 'js/store.js', 'js/pin.js', 'js/detector.js', 'js/settings-ui.js', 'js/videos.js', 'js/setup.js', 'js/training.js', 'js/app.js',
   'vendor/lucide/lucide.min.js', 'vendor/mediapipe/vision_bundle.mjs', 'models/face_landmarker.task'];

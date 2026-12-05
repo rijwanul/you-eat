@@ -1,22 +1,20 @@
 /* Video library: 12 suggested kids' videos (4 general, 4 Bengali, 4 Islamic), plus videos a parent adds.
    Every suggested video was checked to allow embedding. Parents can hide any of them in Settings. */
 const SUGGESTED = [
-  { id: 'XqZsoesa55w', title: 'Baby Shark Dance', channel: 'Pinkfong', group: 'general' },
-  { id: 'wV3N-wCRL2k', title: 'Wheels on the Bus and more', channel: 'CoComelon', group: 'general' },
-  { id: 'wk4KHNJjpjQ', title: 'Twinkle Twinkle Little Star and more', channel: 'Super Simple Songs', group: 'general' },
-  { id: 'tFoUuFq3vHw', title: 'Five Little Ducks and more', channel: 'Little Baby Bum', group: 'general' },
-
+  { id: 'AwW8s_r4g4w', title: 'Alhamdulillah, Bismillah, InshaAllah', channel: 'Omar & Hana', group: 'islamic' },
+  { id: 'mQwgJ2-9lVI', title: 'Omar & Hana episodes', channel: 'Omar & Hana', group: 'islamic' },
+  { id: 'QEDs5I9vg6I', title: 'Songs with Zaky', channel: 'One4kids', group: 'islamic' },
+  { id: 'lWPY_IyZG50', title: 'Bismillah song', channel: 'MiniMuslims', group: 'islamic' },
   { id: 'a6yrf-7SFGU', title: 'Aye Aye Chand Mama', channel: 'Jugnu Kids Bangla', group: 'bengali' },
   { id: '4oz8z78C3UA', title: 'Lichu Chor', channel: 'GuguBaa', group: 'bengali' },
   { id: '9DKq-mIn9E4', title: 'Holde Pakhir Biye', channel: 'BunnliTales', group: 'bengali' },
   { id: 'dqkgkPUBfEc', title: 'Fruit Friends song', channel: 'Totomoni Rhymes', group: 'bengali' },
-
-  { id: 'AwW8s_r4g4w', title: 'Alhamdulillah, Bismillah, InshaAllah', channel: 'Omar & Hana', group: 'islamic' },
-  { id: 'mQwgJ2-9lVI', title: 'Omar & Hana episodes', channel: 'Omar & Hana', group: 'islamic' },
-  { id: 'QEDs5I9vg6I', title: 'Songs with Zaky', channel: 'One4kids', group: 'islamic' },
-  { id: 'lWPY_IyZG50', title: 'Bismillah song', channel: 'MiniMuslims', group: 'islamic' }
+  { id: 'XqZsoesa55w', title: 'Baby Shark Dance', channel: 'Pinkfong', group: 'general' },
+  { id: 'wV3N-wCRL2k', title: 'Wheels on the Bus and more', channel: 'CoComelon', group: 'general' },
+  { id: 'wk4KHNJjpjQ', title: 'Twinkle Twinkle Little Star and more', channel: 'Super Simple Songs', group: 'general' },
+  { id: 'tFoUuFq3vHw', title: 'Five Little Ducks and more', channel: 'Little Baby Bum', group: 'general' }
 ];
-const GROUPS = ['general', 'bengali', 'islamic', 'added'];
+const GROUPS = ['islamic', 'bengali', 'general', 'added'];
 const GROUP_KEY = { general: 'grpGeneral', bengali: 'grpBengali', islamic: 'grpIslamic', added: 'grpAdded' };
 
 function thumbUrl(id) { return 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; }

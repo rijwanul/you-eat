@@ -1,12 +1,12 @@
 /* All user-facing text lives here, so another language can be added later.
    Static HTML uses data-i18n / data-i18n-aria / data-i18n-ph attributes; scripts use t('key', {n: 3}). */
 const STR = {
-  appName: 'You Eat',
+  appName: 'YouEat',
   settingsAria: 'Parent settings',
   closeAria: 'Close',
 
   welcomeTitle: 'Assalamualaikum',
-  welcomeText: 'Welcome to You Eat. First, set a parental code. It locks the settings so only a parent can change them.',
+  welcomeText: 'Welcome to YouEat. First, set a parental code. It locks the settings so only a parent can change them.',
   welcomeBtn: 'Set parental code',
 
   pinSetTitle: 'Set a parental code',
@@ -29,14 +29,14 @@ const STR = {
   loadingModel: 'Loading face model...',
   startFailed: 'Could not start: {msg}. The camera needs HTTPS and permission.',
   needStartFirst: 'Start the camera first, then calibrate.',
-  calHint: 'Not calibrated for this screen orientation yet. A parent can calibrate in Settings, Camera.',
+  calHint: 'Not calibrated for this screen orientation yet. Calibrate in Settings, Camera.',
 
   stepOf: 'Step {n} of {m}',
   back: 'Back',
   cont: 'Continue',
   tryAgain: 'Try again',
   stepCamTitle: 'Allow the camera',
-  stepCamText: 'You Eat uses the front camera to see whether your child is looking at the screen. Nothing is recorded or uploaded. The picture stays on this phone.',
+  stepCamText: 'YouEat uses the front camera to see whether your child is looking at the screen. Nothing is recorded or uploaded. The picture stays on this phone.',
   stepCamBtn: 'Allow camera',
   stepCamLoading: 'Starting...',
   stepCamError: 'The camera could not start: {msg}. Check that camera access is allowed for this site, then try again.',
@@ -60,6 +60,10 @@ const STR = {
   calSavedText: 'This phone is already calibrated for this screen orientation ({o}).',
   calParentTitle: 'A parent is needed',
   calParentText: 'This screen orientation ({o}) is not calibrated yet. A parent needs to do it, so ask for the parental code.',
+  calSkipBtn: 'Parent: skip checks',
+  calChecksOff: 'Checks are off for this calibration',
+  calCheckFail: 'That did not look right. Keep the whole face in view and follow the pointer with your eyes, then try again. A parent can also skip the checks.',
+  rotateTitle: 'The phone was rotated',
   calParentBtn: 'Calibrate (parent)',
   recalParentBtn: 'Recalibrate (parent)',
   portrait: 'portrait',
@@ -111,7 +115,7 @@ const STR = {
   changeCode: 'Change parental code',
   codeHelp: 'The code locks the settings, stopping the camera and the resume button. It is stored on this device only, and it cannot be recovered. If it is forgotten, clear the site data for this page to start over.',
 
-  grpGeneral: 'Kids favorites',
+  grpGeneral: 'Others',
   grpBengali: 'Bengali',
   grpIslamic: 'Islamic',
   grpAdded: 'Added by parent',
@@ -175,7 +179,7 @@ const STR = {
 
   tabTrain: 'Training',
   trainTitle: 'Train for your child',
-  trainText: 'Your child follows simple on-screen actions: looking at the screen, at the plate, to the side, chewing, talking and sitting still. You Eat uses them to learn how this child looks and chews. It takes about a minute. Nothing leaves this phone.',
+  trainText: 'Your child follows simple on-screen actions: looking at the screen, at the plate, to the side, chewing, talking and sitting still. YouEat uses them to learn how this child looks and chews. It takes about a minute. Nothing leaves this phone.',
   trainStartBtn: 'Start training',
   trainOpenBtn: 'Open training',
   trainNever: 'Not trained yet.',
