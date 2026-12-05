@@ -1,29 +1,146 @@
+<div align="center">
+
 # You Eat
 
-A YouTube player that nags you to eat. The front camera checks, on your device, whether you are looking at the screen. After about 90 seconds of continuous looking, the video pauses and mutes and an overlay tells you to eat. It clears once you look away for a few seconds.
+**A kids' video player that asks your child to eat when they stare at the screen too long.**
 
-## First-run setup
-After the parental code, a short guided setup runs: allow the camera, place the phone the way it will be during the meal (a preview checks that the whole face is in view, the distance and the light), calibrate with a moving pointer (about 6 seconds, centre first, then the four corners of the imaginary video area), choose a video, and start. Later meals run a shorter version. Calibration is saved separately for portrait and landscape, and only a parent (with the code) can recalibrate.
+![License: ISC](https://img.shields.io/badge/license-ISC-orange)
+![Runs on device](https://img.shields.io/badge/camera-on--device%20only-brightgreen)
+![No build step](https://img.shields.io/badge/build-none-blue)
+[![Live](https://img.shields.io/badge/live-rijwanul.github.io%2Fyou--eat-ff6b35)](https://rijwanul.github.io/you-eat/)
 
-## Parental code and settings
-On first launch a parent sets a 4-digit code. The code locks Settings, stopping the camera and the resume button on the eat screen. Settings hold the theme (Default, Light or Dark), videos, eating guard timings, camera and calibration tools, and the chew timer. The code is stored as a salted hash on the device only and cannot be recovered.
+</div>
 
-## Run
-Host `index.html` over HTTPS (GitHub Pages or Cloudflare Pages), because the camera needs a secure origin. Open it on your phone, tap "Start eating guard" and allow the camera.
+Assalamualaikum, and welcome.
 
-## Face gate
-The video only plays while the camera is on and your whole face is inside the frame. If your face is cut off or leaves the frame for more than about a second, the video pauses and a screen asks you to show your face. It resumes by itself once your face is back. A short grace period (5 seconds by default, adjustable in settings) lets you turn away for a bite without the video pausing.
+## Our goal
 
-## Calibration
-Tap Calibrate and look at the screen the way you normally watch for 3 seconds. Looking away is then measured against that pose, so a phone held below the camera does not count as looking down at your plate. It is saved on the device.
+Many children will only eat while a video plays, and then forget to chew while they stare at the screen. You Eat keeps the video as a friendly helper instead of a distraction. While the child eats and looks around, the video plays. When the child stares at it for too long, the video pauses and mutes, and a screen asks them to look at their plate and eat.
 
-## Training mode
-Settings, Training walks the child through six labeled actions (look at the screen, at the plate, to the side, chew, talk, sit still). The recorded values fit this child's own look thresholds and chew sensitivity, and a score shows how well they separate the actions. It runs on the device only; the result is saved only if the parent presses Save.
+## About
 
-## Chew timer
-While the guard is on, the same camera tracks jaw movement. The chin-to-nose distance (plus jaw opening) is watched for a steady chewing rhythm, which works with a closed mouth too, and the page shows the current streak, total chewing time, chew count and chews per minute, plus a live jaw graph. Prop the phone so your mouth is visible. Talking and yawning can occasionally look like chewing. Adjust "Chew sensitivity" in settings.
+You Eat is a small web app. It embeds a YouTube video and uses the phone's front camera to see whether the child is looking at the screen. There is no account, no server of ours and no recording. The face tracking runs inside the browser on the phone, and nothing about the child leaves the device.
 
-## Notes
-- Search and trending need a YouTube Data API key (settings). Pasted video links work without one.
-- Face tracking uses MediaPipe in the browser. Video never leaves the device.
-- Settings: look limit, resume delay, looking-down sensitivity.
+## What makes it different
+
+- **No extension, no install needed.** It is a web page. Open it, add it to the home screen, and it works like an app.
+- **The camera stays on the device.** Face tracking is done locally by MediaPipe. No picture is saved or sent.
+- **It learns your child.** A short calibration and a training mode fit the thresholds to how this child sits, looks and chews.
+- **A chew timer.** Jaw movement is tracked to show chewing streaks, total chewing time and chews per minute.
+- **The video only plays while the whole face is in view.** A short grace period lets the child turn away for a bite.
+- **A curated, safe video list.** 12 suggested videos (4 general kids, 4 Bengali, 4 Islamic). When a video ends, the app returns to its own picker, so YouTube's suggested videos never show.
+- **Parent controls.** A 4-digit parental code locks the settings, stopping the camera and the resume button.
+- **Light, Dark or follow the phone**, in portrait or landscape.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/01-welcome.png" width="200" alt="Welcome and parental code">
+  <img src="docs/screenshots/02-calibrate.png" width="200" alt="Calibration">
+  <img src="docs/screenshots/03-choose-video.png" width="200" alt="Choose a video">
+  <img src="docs/screenshots/04-eat-screen.png" width="200" alt="Eat screen">
+</p>
+<p align="center">
+  <img src="docs/screenshots/05-settings.png" width="200" alt="Settings">
+  <img src="docs/screenshots/06-training.png" width="200" alt="Training result">
+  <img src="docs/screenshots/07-landscape.png" width="420" alt="Landscape">
+</p>
+
+## How it works
+
+1. **First launch.** A parent sets a 4-digit code and allows the camera.
+2. **Place the phone** the way it will be during the meal. A preview checks the whole face, the distance and the light.
+3. **Calibrate** in about 6 seconds by following a moving pointer around the imaginary video area.
+4. **Choose a video** from the list and start.
+5. **Watching.** The face tracker reads head turn, head tilt and eye direction. If the child keeps looking at the screen for the limit (90 seconds by default), the video pauses and the eat screen appears. It clears when the child looks away for a few seconds.
+6. **Chewing.** The distance from nose to chin, plus how far the jaw is open, is watched for a steady rhythm of about one to three movements per second. That counts as chewing.
+7. **Training mode** (Settings, Training) asks the child to look at the screen, at the plate, to the side, chew, talk and sit still. It fits personal thresholds and shows a score.
+
+## Privacy and safety
+
+- The camera picture is processed on the phone and is never stored or uploaded.
+- Settings, calibration, the video list and the parental code are stored in the browser on that phone only. The code is stored as a salted hash.
+- The only outside connections are to YouTube, to play the video (and for search, if a parent adds their own YouTube API key).
+- The parental code is a convenience lock for a child, not strong security. Clearing the site data resets it.
+- A YouTube API key placed in a web page is visible to anyone, so You Eat does not ship one. A parent can add their own key in Settings, Videos, and a short guide there explains how to get one. It stays on that device.
+- Not a medical or safety device. Always stay near a young child who is eating.
+
+### Known limits
+
+- Detection has been tested with simulated data and a headless browser, not yet with many real children. Real-life accuracy will vary with light, camera angle and glasses.
+- A hand covering the face can still fool the tracker.
+- Some suggested Islamic videos contain light background music. Parents can hide any video in Settings.
+
+## Tech stack
+
+- Plain HTML, CSS and JavaScript, no build step
+- [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) (self-hosted model and WebAssembly files)
+- YouTube IFrame Player API, and optionally the YouTube Data API v3
+- [Lucide](https://lucide.dev) icons (self-hosted)
+- Installable web app (manifest and service worker)
+
+```
+you-eat/
+  index.html            screens and layout
+  manifest.webmanifest  home screen install
+  sw.js                 offline cache
+  css/app.css           themes and layout
+  js/
+    strings.js          all text in one place (for future translations)
+    store.js            settings, theme, parental code hash
+    pin.js              code pad and lockout
+    detector.js         chew detector
+    settings-ui.js      parent settings and video library
+    videos.js           suggested videos and picker
+    setup.js            guided setup and calibration
+    training.js         training mode
+    app.js              camera loop, face gate, YouTube player, eat screen
+  vendor/               MediaPipe and Lucide files
+  models/               face landmark model
+  icons/  docs/
+```
+
+## Setup
+
+### Host it (GitHub Pages or Cloudflare Pages)
+
+The camera needs HTTPS, so host the files on a secure address.
+
+- **GitHub Pages:** fork or clone the repo, then Settings, Pages, deploy from the `main` branch, root folder.
+- **Cloudflare Pages:** connect the repo, leave the build command empty, and set the output folder to `/`.
+
+Open the address on a phone, allow the camera, and use "Add to Home Screen".
+
+### Run locally
+
+```
+git clone https://github.com/rijwanul/you-eat.git
+cd you-eat
+python3 -m http.server 8765
+```
+
+Open `http://localhost:8765`. The browser treats `localhost` as secure, so the camera works.
+
+## Contributing
+
+There are three easy ways to help:
+
+1. **Test it** with a child at a real meal and report what worked and what did not (light, angle, glasses, age).
+2. **Suggest videos** that are safe, kind and embeddable, especially in more languages.
+3. **Translate.** All text lives in `js/strings.js`. Bengali is the next language planned.
+
+Code changes are welcome too. Open an issue first for larger ideas.
+
+## Contact
+
+Rijwanul Hoque, contact@rijwanul.com
+
+## Credits
+
+- [MediaPipe](https://ai.google.dev/edge/mediapipe) by Google, for on-device face tracking
+- [Lucide](https://lucide.dev) for the icons
+- [YouTube](https://www.youtube.com) for the player. Videos belong to their creators.
+
+## License
+
+ISC License. See [LICENSE](LICENSE). Third-party files in `vendor/` and `models/` keep their own licenses.
