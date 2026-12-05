@@ -40,6 +40,14 @@
   #settings input[type=range] { width:100%; }
   #debug { font:11px monospace; color:var(--muted); padding:0 12px; max-width:900px; margin:0 auto; }
   #cam { position:fixed; bottom:8px; right:8px; width:90px; height:68px; border-radius:8px; object-fit:cover; transform:scaleX(-1); opacity:.6; z-index:10; display:none; }
+  #chew { max-width:900px; margin:6px auto; padding:10px 12px; background:var(--card); border-radius:12px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; text-align:center; }
+  #chew .n { font-size:20px; font-weight:600; }
+  #chew .l { font-size:11px; color:var(--muted); }
+  #chewState { grid-column:1 / -1; font-size:13px; color:var(--muted); text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #chewState b { color:var(--fg); }
+  #chewGraph { grid-column:1 / -1; width:100%; height:48px; background:var(--bg); border-radius:8px; }
+  #chewReset { padding:6px 10px; font-size:12px; }
+  #chewWrap { padding:0 12px; }
 </style>
 </head>
 <body>
@@ -58,6 +66,14 @@
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">Guard is off</span></div>
 </div>
 <div id="debug"></div>
+<div id="chewWrap"><div id="chew">
+  <div id="chewState"><span><span class="dot" id="chewDot"></span><b id="chewText">Chew timer: start the guard to track chewing</b></span><button id="chewReset">Reset</button></div>
+  <div><div class="n" id="cStreak">0s</div><div class="l">this streak</div></div>
+  <div><div class="n" id="cTotal">0:00</div><div class="l">total chewing</div></div>
+  <div><div class="n" id="cCount">0</div><div class="l">chews</div></div>
+  <div><div class="n" id="cRate">0</div><div class="l">chews/min</div></div>
+  <canvas id="chewGraph" width="600" height="96"></canvas>
+</div></div>
 <div id="msg"></div>
 <div id="grid"></div>
 
@@ -78,6 +94,8 @@
   <input type="number" id="sResume" min="1" max="60">
   <label>Looking-down sensitivity (<span id="sensVal"></span>)</label>
   <input type="range" id="sSens" min="0.55" max="0.9" step="0.01">
+  <label>Chew sensitivity: smallest jaw movement counted (<span id="chewSensVal"></span>)</label>
+  <input type="range" id="sChew" min="0.01" max="0.20" step="0.005">
   <label>YouTube Data API key (optional, enables search and trending)</label>
   <input type="text" id="sKey" placeholder="AIza...">
   <p style="font-size:12px;color:var(--muted)">The key stays in this browser only. Without it you can still paste a YouTube link in the search box.</p>
@@ -87,22 +105,25 @@
 
 <script>
 /* ---------- settings ---------- */
-const DEF = { limit: 90, resume: 4, sens: 0.70, key: '' };
+const DEF = { limit: 90, resume: 4, sens: 0.70, chew: 0.04, key: '' };
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('eatmode') || '{}')); } catch (e) {}
 const $ = id => document.getElementById(id);
 function fillSettings() {
   $('sLimit').value = S.limit; $('sResume').value = S.resume;
   $('sSens').value = S.sens; $('sKey').value = S.key; $('sensVal').textContent = S.sens;
+  $('sChew').value = S.chew; $('chewSensVal').textContent = S.chew;
 }
 fillSettings();
 $('sSens').oninput = e => $('sensVal').textContent = e.target.value;
+$('sChew').oninput = e => $('chewSensVal').textContent = e.target.value;
 $('setBtn').onclick = () => $('settings').classList.add('open');
 $('closeSet').onclick = () => $('settings').classList.remove('open');
 $('saveSet').onclick = () => {
   S.limit = +$('sLimit').value || DEF.limit;
   S.resume = +$('sResume').value || DEF.resume;
   S.sens = +$('sSens').value;
+  S.chew = +$('sChew').value || DEF.chew;
   S.key = $('sKey').value.trim();
   try { localStorage.setItem('eatmode', JSON.stringify(S)); } catch (e) {}
   $('settings').classList.remove('open');
@@ -200,9 +221,81 @@ function hideOverlay() {
 $('resumeBtn').onclick = hideOverlay;
 $('testBtn').onclick = showOverlay;
 
+/* ---------- chew detector ---------- */
+/* CHEW-DETECTOR-START */
+function makeChewDetector() {
+  let buf = [], crossings = [], above = false, state = false, lastGood = 0, ema = null;
+  const AMP_WIN = 3000, CROSS_WIN = 4000, HOLD = 2000;
+  return {
+    get samples() { return buf; },
+    get chewing() { return state; },
+    reset() { buf = []; crossings = []; above = false; state = false; lastGood = 0; ema = null; },
+    // t in ms, v = jawOpen (0..1). Returns { chewing, newChews, amp }
+    push(t, v, minAmp) {
+      ema = ema === null ? v : ema + 0.5 * (v - ema);
+      buf.push({ t, v: ema });
+      while (buf.length && t - buf[0].t > AMP_WIN) buf.shift();
+      while (crossings.length && t - crossings[0] > CROSS_WIN) crossings.shift();
+      let lo = 1, hi = 0;
+      for (const b of buf) { if (b.v < lo) lo = b.v; if (b.v > hi) hi = b.v; }
+      const amp = hi - lo, mid = (hi + lo) / 2, hyst = amp * 0.2;
+      let crossedNow = false;
+      if (!above && ema > mid + hyst) { above = true; if (amp >= minAmp) { crossings.push(t); crossedNow = true; } }
+      else if (above && ema < mid - hyst) { above = false; }
+      // regular rhythm check on the recent crossings
+      let ok = false;
+      if (amp >= minAmp && amp < 0.8 && crossings.length >= 3) {
+        const iv = [];
+        for (let i = 1; i < crossings.length; i++) iv.push(crossings[i] - crossings[i - 1]);
+        const mean = iv.reduce((a, b) => a + b, 0) / iv.length;
+        const sd = Math.sqrt(iv.reduce((a, b) => a + (b - mean) * (b - mean), 0) / iv.length);
+        ok = mean >= 350 && mean <= 1500 && sd / mean < 0.4;
+      }
+      let newChews = 0;
+      if (ok) {
+        lastGood = t;
+        if (!state) { state = true; newChews = crossings.length; }
+        else if (crossedNow) newChews = 1;
+      } else if (state && t - lastGood > HOLD) {
+        state = false;
+      } else if (state && crossedNow) {
+        newChews = 1;
+      }
+      return { chewing: state, newChews, amp };
+    }
+  };
+}
+/* CHEW-DETECTOR-END */
+
+const chew = makeChewDetector();
+let chewTotalMs = 0, chewStreakMs = 0, chewCount = 0, lastAmp = 0;
+function fmtTime(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function updateChewUI(on) {
+  $('cStreak').textContent = Math.floor(chewStreakMs / 1000) + 's';
+  $('cTotal').textContent = fmtTime(chewTotalMs);
+  $('cCount').textContent = chewCount;
+  $('cRate').textContent = chewTotalMs > 5000 ? Math.round(chewCount / (chewTotalMs / 60000)) : 0;
+  $('chewDot').className = 'dot ' + (on && chew.chewing ? 'on' : '');
+  $('chewText').textContent = !on ? 'Chew timer: start the guard to track chewing' : (chew.chewing ? 'Chewing' : 'Not chewing');
+  drawChew();
+}
+function drawChew() {
+  const c = $('chewGraph'), g = c.getContext('2d'), w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  const b = chew.samples; if (b.length < 2) return;
+  const t1 = b[b.length - 1].t, t0 = t1 - 3000;
+  let lo = 1, hi = 0; for (const p of b) { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }
+  const span = Math.max(hi - lo, 0.1);
+  g.strokeStyle = chew.chewing ? '#3ecf8e' : '#9aa1ae'; g.lineWidth = 2; g.beginPath();
+  b.forEach((p, i) => { const x = (p.t - t0) / 3000 * w, y = h - 6 - (p.v - lo) / span * (h - 12); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+}
+$('chewReset').onclick = () => { chewTotalMs = 0; chewStreakMs = 0; chewCount = 0; chew.reset(); updateChewUI(guardOn); };
+updateChewUI(false);
+
 /* ---------- camera + MediaPipe ---------- */
 let landmarker = null, camStream = null, wakeLock = null, lastT = 0, loopTimer = null;
-const TICK = 200;
+const TICK = 100;
 
 async function startGuard() {
   $('statusText').textContent = 'Loading face model...';
@@ -218,7 +311,7 @@ async function startGuard() {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
     const cam = $('cam'); cam.srcObject = camStream; await cam.play(); cam.style.display = 'block';
     try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-    guardOn = true; lookMs = 0; awayMs = 0; lastT = performance.now();
+    guardOn = true; lookMs = 0; awayMs = 0; lastT = performance.now(); chew.reset(); chewStreakMs = 0;
     $('guardBtn').textContent = 'Stop eating guard';
     loopTimer = setInterval(tick, TICK);
   } catch (e) {
@@ -233,6 +326,7 @@ function stopGuard() {
   $('guardBtn').textContent = 'Start eating guard';
   $('statusText').textContent = 'Guard is off'; $('dot').className = 'dot';
   $('bar-fill').style.width = '0'; $('debug').textContent = '';
+  chewStreakMs = 0; chew.reset(); updateChewUI(false);
 }
 $('guardBtn').onclick = () => guardOn ? stopGuard() : startGuard();
 
@@ -242,7 +336,7 @@ function bs(res, name) {
 }
 function detectLooking() {
   const res = landmarker.detectForVideo($('cam'), performance.now());
-  if (!res.faceLandmarks || !res.faceLandmarks.length) return { face: false, looking: false, info: 'no face' };
+  if (!res.faceLandmarks || !res.faceLandmarks.length) return { face: false, looking: false, jaw: null, info: 'no face' };
   const L = res.faceLandmarks[0];
   const nose = L[1], left = L[234], right = L[454], top = L[10], chin = L[152];
   const yaw = (nose.x - left.x) / (right.x - left.x);
@@ -252,7 +346,7 @@ function detectLooking() {
   const headDown = pitch > S.sens;
   const eyesDown = eyeDown > 0.5;
   const looking = facingYaw && !headDown && !eyesDown;
-  return { face: true, looking, info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) };
+  return { face: true, looking, jaw: bs(res, 'jawOpen'), info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) };
 }
 
 function tick() {
@@ -260,7 +354,13 @@ function tick() {
   const now = performance.now(), dt = now - lastT; lastT = now;
   let r;
   try { r = detectLooking(); } catch (e) { return; }
-  $('debug').textContent = r.info;
+  $('debug').textContent = r.info + (r.jaw !== null ? ' jaw ' + r.jaw.toFixed(2) : '');
+  if (r.jaw !== null) {
+    const cr = chew.push(now, r.jaw, S.chew);
+    chewCount += cr.newChews;
+    if (cr.chewing) { chewTotalMs += dt; chewStreakMs += dt; } else { chewStreakMs = 0; }
+  } else { chewStreakMs = 0; }
+  updateChewUI(true);
   const looking = r.looking;
   $('dot').className = 'dot ' + (looking ? 'on' : 'away');
 
