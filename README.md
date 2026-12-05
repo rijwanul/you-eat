@@ -2,6 +2,9 @@
 
 A YouTube player that nags you to eat. The front camera checks, on your device, whether you are looking at the screen. After about 90 seconds of continuous looking, the video pauses and mutes and an overlay tells you to eat. It clears once you look away for a few seconds.
 
+## First-run setup
+After the parental code, a short guided setup runs: allow the camera, place the phone the way it will be during the meal (a preview checks that the whole face is in view, the distance and the light), calibrate with a moving pointer (about 6 seconds, centre first, then the four corners of the imaginary video area), choose a video, and start. Later meals run a shorter version. Calibration is saved separately for portrait and landscape, and only a parent (with the code) can recalibrate.
+
 ## Parental code and settings
 On first launch a parent sets a 4-digit code. The code locks Settings, stopping the camera and the resume button on the eat screen. Settings hold the theme (Default, Light or Dark), videos, eating guard timings, camera and calibration tools, and the chew timer. The code is stored as a salted hash on the device only and cannot be recovered.
 
