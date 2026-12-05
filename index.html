@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eat Mode Player</title>
+<title>You Eat</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
   :root { --bg:#0f1115; --card:#1a1d24; --fg:#eef0f4; --muted:#9aa1ae; --accent:#ff6b35; --ok:#3ecf8e; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  svg.lucide { width:18px; height:18px; flex:0 0 auto; }
   header { display:flex; gap:8px; align-items:center; padding:10px 12px; position:sticky; top:0; background:var(--bg); z-index:5; }
-  header h1 { font-size:16px; margin:0; flex:0 0 auto; }
+  header h1 { font-size:16px; margin:0; flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  header h1 svg.lucide { color:var(--accent); }
   #q { flex:1; min-width:0; padding:10px; border-radius:10px; border:1px solid #2c303a; background:var(--card); color:var(--fg); font-size:15px; }
-  button { background:var(--card); color:var(--fg); border:1px solid #2c303a; padding:10px 12px; border-radius:10px; font-size:14px; cursor:pointer; }
+  button { background:var(--card); color:var(--fg); border:1px solid #2c303a; padding:10px 12px; border-radius:10px; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   #playerWrap { width:100%; max-width:900px; margin:0 auto; aspect-ratio:16/9; background:#000; }
   #playerWrap iframe, #player { width:100%; height:100%; }
@@ -28,59 +31,70 @@
   .card div { padding:8px 10px; font-size:13px; line-height:1.3; }
   .card small { color:var(--muted); display:block; margin-top:4px; }
   #msg { padding:0 12px; color:var(--muted); font-size:13px; max-width:900px; margin:6px auto; }
-  #overlay { position:fixed; inset:0; background:#0b0b0d; z-index:100; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
-  #overlay.show { display:flex; }
-  #overlay h2 { font-size:34px; margin:0 0 10px; }
-  #overlay p { color:var(--muted); font-size:16px; margin:0 0 24px; max-width:420px; }
-  #overlay .emoji { font-size:72px; margin-bottom:12px; }
-  #settings { position:fixed; right:0; top:0; bottom:0; width:min(340px,100%); background:var(--card); z-index:50; padding:16px; transform:translateX(100%); transition:transform .2s; overflow:auto; }
+  .full { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  .full.show { display:flex; }
+  .full h2 { font-size:30px; margin:12px 0 10px; }
+  .full p { color:var(--muted); font-size:16px; margin:0 0 24px; max-width:420px; line-height:1.4; }
+  .full svg.big { width:72px; height:72px; color:var(--accent); }
+  #overlay { background:#0b0b0d; z-index:100; }
+  #gate { background:#0b0b0d; z-index:90; }
+  #settings { position:fixed; right:0; top:0; bottom:0; width:min(340px,100%); background:var(--card); z-index:130; padding:16px; transform:translateX(100%); transition:transform .2s; overflow:auto; }
   #settings.open { transform:none; }
   #settings label { display:block; font-size:13px; color:var(--muted); margin:14px 0 4px; }
   #settings input[type=text], #settings input[type=number] { width:100%; padding:9px; border-radius:8px; border:1px solid #2c303a; background:var(--bg); color:var(--fg); }
   #settings input[type=range] { width:100%; }
   #debug { font:11px monospace; color:var(--muted); padding:0 12px; max-width:900px; margin:0 auto; }
-  #cam { position:fixed; bottom:8px; right:8px; width:90px; height:68px; border-radius:8px; object-fit:cover; transform:scaleX(-1); opacity:.6; z-index:10; display:none; }
+  #cam { position:fixed; bottom:8px; right:8px; width:120px; height:90px; border-radius:10px; object-fit:cover; transform:scaleX(-1); z-index:120; display:none; border:3px solid var(--accent); }
+  #cam.ok { border-color:var(--ok); }
+  #chewWrap { padding:0 12px; }
   #chew { max-width:900px; margin:6px auto; padding:10px 12px; background:var(--card); border-radius:12px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; text-align:center; }
   #chew .n { font-size:20px; font-weight:600; }
   #chew .l { font-size:11px; color:var(--muted); }
   #chewState { grid-column:1 / -1; font-size:13px; color:var(--muted); text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   #chewState b { color:var(--fg); }
-  #chewGraph { grid-column:1 / -1; width:100%; height:48px; background:var(--bg); border-radius:8px; }
+  #chewGraph { grid-column:1 / -1; width:100%; height:56px; background:var(--bg); border-radius:8px; }
   #chewReset { padding:6px 10px; font-size:12px; }
-  #chewWrap { padding:0 12px; }
+  #chewReset svg.lucide { width:14px; height:14px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🍽️ Eat Mode</h1>
+  <h1><i data-lucide="utensils"></i>You Eat</h1>
   <input id="q" type="search" placeholder="Search YouTube, or paste a link">
-  <button id="goBtn" class="primary">Go</button>
-  <button id="setBtn" aria-label="Settings">⚙️</button>
+  <button id="goBtn" class="primary" aria-label="Search"><i data-lucide="search"></i></button>
+  <button id="setBtn" aria-label="Settings"><i data-lucide="settings"></i></button>
 </header>
 
 <div id="playerWrap"><div id="player"></div></div>
 <div id="progress"><div id="bar-fill"></div></div>
 <div id="bar">
-  <button id="guardBtn" class="primary">Start eating guard</button>
+  <button id="guardBtn" class="primary"><i data-lucide="camera"></i><span id="guardLabel">Start eating guard</span></button>
   <button id="testBtn">Test overlay</button>
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">Guard is off</span></div>
 </div>
 <div id="debug"></div>
 <div id="chewWrap"><div id="chew">
-  <div id="chewState"><span><span class="dot" id="chewDot"></span><b id="chewText">Chew timer: start the guard to track chewing</b></span><button id="chewReset">Reset</button></div>
+  <div id="chewState"><span><span class="dot" id="chewDot"></span><b id="chewText">Chew timer: start the guard to track chewing</b></span><button id="chewReset"><i data-lucide="rotate-ccw"></i>Reset</button></div>
   <div><div class="n" id="cStreak">0s</div><div class="l">this streak</div></div>
   <div><div class="n" id="cTotal">0:00</div><div class="l">total chewing</div></div>
   <div><div class="n" id="cCount">0</div><div class="l">chews</div></div>
   <div><div class="n" id="cRate">0</div><div class="l">chews/min</div></div>
-  <canvas id="chewGraph" width="600" height="96"></canvas>
+  <canvas id="chewGraph" width="600" height="112"></canvas>
 </div></div>
 <div id="msg"></div>
 <div id="grid"></div>
 
 <video id="cam" playsinline muted></video>
 
-<div id="overlay">
-  <div class="emoji">🍽️</div>
+<div id="gate" class="full">
+  <i data-lucide="scan-face" class="big"></i>
+  <h2 id="gateTitle">Camera needed</h2>
+  <p id="gateText">Start the camera so the video can play. Your whole face must be visible in the frame.</p>
+  <button id="gateBtn" class="primary"><i data-lucide="camera"></i><span id="gateBtnLabel">Start camera</span></button>
+</div>
+
+<div id="overlay" class="full">
+  <i data-lucide="utensils" class="big"></i>
   <h2>Eat your food!</h2>
   <p>You have been staring at the screen for a while. Look at your plate, enjoy your meal. The video resumes when you look away for a few seconds.</p>
   <button id="resumeBtn" class="primary">Resume now</button>
@@ -94,8 +108,8 @@
   <input type="number" id="sResume" min="1" max="60">
   <label>Looking-down sensitivity (<span id="sensVal"></span>)</label>
   <input type="range" id="sSens" min="0.55" max="0.9" step="0.01">
-  <label>Chew sensitivity: smallest jaw movement counted (<span id="chewSensVal"></span>)</label>
-  <input type="range" id="sChew" min="0.01" max="0.20" step="0.005">
+  <label>Chew sensitivity: smallest jaw movement counted, lower = more sensitive (<span id="chewSensVal"></span>)</label>
+  <input type="range" id="sChew" min="0.005" max="0.1" step="0.0025">
   <label>YouTube Data API key (optional, enables search and trending)</label>
   <input type="text" id="sKey" placeholder="AIza...">
   <p style="font-size:12px;color:var(--muted)">The key stays in this browser only. Without it you can still paste a YouTube link in the search box.</p>
@@ -105,9 +119,10 @@
 
 <script>
 /* ---------- settings ---------- */
-const DEF = { limit: 90, resume: 4, sens: 0.70, chew: 0.04, key: '' };
+const DEF = { v: 2, limit: 90, resume: 4, sens: 0.70, chew: 0.02, key: '' };
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('eatmode') || '{}')); } catch (e) {}
+if (S.v !== 2) { S.chew = DEF.chew; S.v = 2; }   // older saved chew value used a different scale
 const $ = id => document.getElementById(id);
 function fillSettings() {
   $('sLimit').value = S.limit; $('sResume').value = S.resume;
@@ -130,6 +145,39 @@ $('saveSet').onclick = () => {
   loadTrending();
 };
 
+/* ---------- face gate: the video only plays while the whole face is visible ---------- */
+let guardOn = false, camStarting = false, gateOpen = false, pausedByGate = false;
+let faceOkMs = 0, faceLostMs = 0;
+function showGate() {
+  if (camStarting) {
+    $('gateTitle').textContent = 'Starting camera...';
+    $('gateText').textContent = 'Loading the face model and opening the camera. Allow camera access if asked.';
+    $('gateBtn').style.display = 'none';
+  } else if (!guardOn) {
+    $('gateTitle').textContent = 'Camera needed';
+    $('gateText').textContent = 'Start the camera so the video can play. Your whole face must be visible in the frame.';
+    $('gateBtnLabel').textContent = 'Start camera'; $('gateBtn').style.display = '';
+  } else {
+    $('gateTitle').textContent = 'Show your whole face';
+    $('gateText').textContent = 'Move your phone so your full face fits in the preview. The video plays when it does.';
+    $('gateBtnLabel').textContent = 'Stop camera'; $('gateBtn').style.display = '';
+  }
+  $('gate').classList.add('show');
+}
+function refreshGate() { if ($('gate').classList.contains('show')) showGate(); }
+function hideGate() { $('gate').classList.remove('show'); }
+function openGate() {
+  gateOpen = true; hideGate();
+  if (pausedByGate && !overlayOn && playerReady) { player.unMute(); player.playVideo(); }
+  pausedByGate = false;
+}
+function closeGate() {
+  gateOpen = false;
+  if (isPlaying()) { player.pauseVideo(); pausedByGate = true; }
+  showGate();
+}
+$('gateBtn').onclick = () => guardOn ? stopGuard() : startGuard();
+
 /* ---------- YouTube player ---------- */
 let player = null, playerReady = false, pendingId = 'F4hB1CemnmI';
 const tag = document.createElement('script');
@@ -139,7 +187,12 @@ window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('player', {
     videoId: pendingId,
     playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
-    events: { onReady: () => { playerReady = true; } }
+    events: {
+      onReady: () => { playerReady = true; },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && !gateOpen) { player.pauseVideo(); pausedByGate = true; showGate(); }
+      }
+    }
   });
 };
 function playVideo(id) {
@@ -204,8 +257,8 @@ $('goBtn').onclick = doSearch;
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 loadTrending();
 
-/* ---------- overlay / guard state ---------- */
-let overlayOn = false, lookMs = 0, awayMs = 0, guardOn = false;
+/* ---------- eat overlay ---------- */
+let overlayOn = false, lookMs = 0, awayMs = 0;
 function showOverlay() {
   if (overlayOn) return; overlayOn = true;
   if (playerReady) { player.pauseVideo(); player.mute(); }
@@ -215,7 +268,7 @@ function showOverlay() {
 function hideOverlay() {
   if (!overlayOn) return; overlayOn = false;
   $('overlay').classList.remove('show');
-  if (playerReady) { player.unMute(); player.playVideo(); }
+  if (playerReady) { player.unMute(); if (gateOpen) player.playVideo(); }
   lookMs = 0; awayMs = 0;
 }
 $('resumeBtn').onclick = hideOverlay;
@@ -224,37 +277,41 @@ $('testBtn').onclick = showOverlay;
 /* ---------- chew detector ---------- */
 /* CHEW-DETECTOR-START */
 function makeChewDetector() {
-  let buf = [], crossings = [], above = false, state = false, lastGood = 0, ema = null;
-  const AMP_WIN = 3000, CROSS_WIN = 4000, HOLD = 2000;
+  let buf = [], events = [], ema = null, base = null, lastT = null, phase = 0, state = false, lastGood = 0, amp = 0;
+  const WIN = 4000, HOLD = 2000;
   return {
     get samples() { return buf; },
     get chewing() { return state; },
-    reset() { buf = []; crossings = []; above = false; state = false; lastGood = 0; ema = null; },
-    // t in ms, v = jawOpen (0..1). Returns { chewing, newChews, amp }
+    get amp() { return amp; },
+    reset() { buf = []; events = []; ema = null; base = null; lastT = null; phase = 0; state = false; lastGood = 0; amp = 0; },
+    // t in ms, v = jaw signal, minAmp = smallest peak-to-peak movement to count
     push(t, v, minAmp) {
-      ema = ema === null ? v : ema + 0.5 * (v - ema);
-      buf.push({ t, v: ema });
-      while (buf.length && t - buf[0].t > AMP_WIN) buf.shift();
-      while (crossings.length && t - crossings[0] > CROSS_WIN) crossings.shift();
-      let lo = 1, hi = 0;
-      for (const b of buf) { if (b.v < lo) lo = b.v; if (b.v > hi) hi = b.v; }
-      const amp = hi - lo, mid = (hi + lo) / 2, hyst = amp * 0.2;
+      const dt = lastT === null ? 100 : Math.min(Math.max(t - lastT, 1), 500); lastT = t;
+      ema = ema === null ? v : ema + 0.6 * (v - ema);
+      base = base === null ? ema : base + (1 - Math.exp(-dt / 1000)) * (ema - base);
+      const d = ema - base;
+      buf.push({ t, v: ema, d });
+      while (buf.length && t - buf[0].t > WIN) buf.shift();
+      while (events.length && t - events[0] > WIN) events.shift();
+      let lo = 1e9, hi = -1e9;
+      for (const b of buf) { if (t - b.t <= 3000) { if (b.d < lo) lo = b.d; if (b.d > hi) hi = b.d; } }
+      amp = hi - lo;
+      const h = minAmp * 0.3;
       let crossedNow = false;
-      if (!above && ema > mid + hyst) { above = true; if (amp >= minAmp) { crossings.push(t); crossedNow = true; } }
-      else if (above && ema < mid - hyst) { above = false; }
-      // regular rhythm check on the recent crossings
+      if (phase <= 0 && d > h) { phase = 1; events.push(t); crossedNow = true; }
+      else if (phase >= 0 && d < -h) { phase = -1; }
       let ok = false;
-      if (amp >= minAmp && amp < 0.8 && crossings.length >= 3) {
+      if (events.length >= 3 && amp < 0.6) {
         const iv = [];
-        for (let i = 1; i < crossings.length; i++) iv.push(crossings[i] - crossings[i - 1]);
+        for (let i = 1; i < events.length; i++) iv.push(events[i] - events[i - 1]);
         const mean = iv.reduce((a, b) => a + b, 0) / iv.length;
         const sd = Math.sqrt(iv.reduce((a, b) => a + (b - mean) * (b - mean), 0) / iv.length);
-        ok = mean >= 350 && mean <= 1500 && sd / mean < 0.4;
+        ok = mean >= 350 && mean <= 1500 && sd / mean < 0.5;
       }
       let newChews = 0;
       if (ok) {
         lastGood = t;
-        if (!state) { state = true; newChews = crossings.length; }
+        if (!state) { state = true; newChews = events.length; }
         else if (crossedNow) newChews = 1;
       } else if (state && t - lastGood > HOLD) {
         state = false;
@@ -268,7 +325,7 @@ function makeChewDetector() {
 /* CHEW-DETECTOR-END */
 
 const chew = makeChewDetector();
-let chewTotalMs = 0, chewStreakMs = 0, chewCount = 0, lastAmp = 0;
+let chewTotalMs = 0, chewStreakMs = 0, chewCount = 0;
 function fmtTime(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function updateChewUI(on) {
   $('cStreak').textContent = Math.floor(chewStreakMs / 1000) + 's';
@@ -282,22 +339,28 @@ function updateChewUI(on) {
 function drawChew() {
   const c = $('chewGraph'), g = c.getContext('2d'), w = c.width, h = c.height;
   g.clearRect(0, 0, w, h);
-  const b = chew.samples; if (b.length < 2) return;
+  const b = chew.samples, th = S.chew * 0.3;
+  let m = th * 3; for (const p of b) m = Math.max(m, Math.abs(p.d));
+  const yOf = d => h / 2 - d / m * (h / 2 - 6);
+  g.strokeStyle = '#3a3f4b'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(0, yOf(th)); g.lineTo(w, yOf(th)); g.moveTo(0, yOf(-th)); g.lineTo(w, yOf(-th)); g.stroke();
+  g.setLineDash([]);
+  if (b.length < 2) return;
   const t1 = b[b.length - 1].t, t0 = t1 - 3000;
-  let lo = 1, hi = 0; for (const p of b) { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }
-  const span = Math.max(hi - lo, 0.1);
   g.strokeStyle = chew.chewing ? '#3ecf8e' : '#9aa1ae'; g.lineWidth = 2; g.beginPath();
-  b.forEach((p, i) => { const x = (p.t - t0) / 3000 * w, y = h - 6 - (p.v - lo) / span * (h - 12); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  b.forEach((p, i) => { const x = (p.t - t0) / 3000 * w, y = yOf(p.d); i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.stroke();
 }
 $('chewReset').onclick = () => { chewTotalMs = 0; chewStreakMs = 0; chewCount = 0; chew.reset(); updateChewUI(guardOn); };
 updateChewUI(false);
 
 /* ---------- camera + MediaPipe ---------- */
-let landmarker = null, camStream = null, wakeLock = null, lastT = 0, loopTimer = null;
+let landmarker = null, camStream = null, wakeLock = null, lastT = 0, loopTimer = null, fps = 0;
 const TICK = 100;
 
 async function startGuard() {
+  if (guardOn || camStarting) return;
+  camStarting = true; refreshGate();
   $('statusText').textContent = 'Loading face model...';
   try {
     if (!landmarker) {
@@ -308,14 +371,19 @@ async function startGuard() {
         runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true
       });
     }
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     const cam = $('cam'); cam.srcObject = camStream; await cam.play(); cam.style.display = 'block';
     try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-    guardOn = true; lookMs = 0; awayMs = 0; lastT = performance.now(); chew.reset(); chewStreakMs = 0;
-    $('guardBtn').textContent = 'Stop eating guard';
+    guardOn = true; camStarting = false;
+    lookMs = 0; awayMs = 0; faceOkMs = 0; faceLostMs = 0; lastT = performance.now(); fps = 0;
+    chew.reset(); chewStreakMs = 0;
+    $('guardLabel').textContent = 'Stop eating guard';
+    refreshGate();
     loopTimer = setInterval(tick, TICK);
   } catch (e) {
+    camStarting = false;
     $('statusText').textContent = 'Could not start: ' + e.message + ' (camera needs HTTPS and permission)';
+    refreshGate();
   }
 }
 function stopGuard() {
@@ -323,10 +391,11 @@ function stopGuard() {
   if (camStream) camStream.getTracks().forEach(t => t.stop());
   camStream = null; $('cam').style.display = 'none';
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
-  $('guardBtn').textContent = 'Start eating guard';
+  $('guardLabel').textContent = 'Start eating guard';
   $('statusText').textContent = 'Guard is off'; $('dot').className = 'dot';
   $('bar-fill').style.width = '0'; $('debug').textContent = '';
   chewStreakMs = 0; chew.reset(); updateChewUI(false);
+  if (gateOpen) closeGate(); else refreshGate();
 }
 $('guardBtn').onclick = () => guardOn ? stopGuard() : startGuard();
 
@@ -334,33 +403,53 @@ function bs(res, name) {
   const c = res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
   const f = c && c.find(x => x.categoryName === name); return f ? f.score : 0;
 }
-function detectLooking() {
-  const res = landmarker.detectForVideo($('cam'), performance.now());
-  if (!res.faceLandmarks || !res.faceLandmarks.length) return { face: false, looking: false, jaw: null, info: 'no face' };
+function detect() {
+  const cam = $('cam'), vw = cam.videoWidth || 640, vh = cam.videoHeight || 480;
+  const res = landmarker.detectForVideo(cam, performance.now());
+  if (!res.faceLandmarks || !res.faceLandmarks.length) return { face: false, faceOk: false, looking: false, sig: null, info: 'no face' };
   const L = res.faceLandmarks[0];
+  // whole face must be inside the frame and not tiny
+  let minX = 1, maxX = 0, minY = 1, maxY = 0;
+  for (const p of L) { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
+  const faceOk = minX > 0.01 && maxX < 0.99 && minY > 0.01 && maxY < 0.99 && (maxX - minX) > 0.18;
   const nose = L[1], left = L[234], right = L[454], top = L[10], chin = L[152];
   const yaw = (nose.x - left.x) / (right.x - left.x);
   const pitch = (nose.y - top.y) / (chin.y - top.y);
   const eyeDown = (bs(res, 'eyeLookDownLeft') + bs(res, 'eyeLookDownRight')) / 2;
-  const facingYaw = yaw > 0.25 && yaw < 0.75;
-  const headDown = pitch > S.sens;
-  const eyesDown = eyeDown > 0.5;
-  const looking = facingYaw && !headDown && !eyesDown;
-  return { face: true, looking, jaw: bs(res, 'jawOpen'), info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) };
+  const jaw = bs(res, 'jawOpen');
+  const looking = faceOk && yaw > 0.25 && yaw < 0.75 && pitch <= S.sens && eyeDown <= 0.5;
+  // jaw signal: chin-to-nose distance relative to eye distance (works with a closed mouth), plus jawOpen
+  const e1 = L[33], e2 = L[263];
+  const eyeD = Math.hypot((e1.x - e2.x) * vw, (e1.y - e2.y) * vh) || 1;
+  const chinD = Math.hypot((chin.x - nose.x) * vw, (chin.y - nose.y) * vh);
+  const sig = chinD / eyeD + 0.5 * jaw;
+  return { face: true, faceOk, looking, sig, info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) + ' jaw ' + jaw.toFixed(2) };
 }
 
 function tick() {
   if (!guardOn || !landmarker) return;
   const now = performance.now(), dt = now - lastT; lastT = now;
+  fps = fps ? fps * 0.9 + (1000 / dt) * 0.1 : 1000 / dt;
   let r;
-  try { r = detectLooking(); } catch (e) { return; }
-  $('debug').textContent = r.info + (r.jaw !== null ? ' jaw ' + r.jaw.toFixed(2) : '');
-  if (r.jaw !== null) {
-    const cr = chew.push(now, r.jaw, S.chew);
+  try { r = detect(); } catch (e) { $('debug').textContent = 'detect error: ' + e.message; return; }
+  $('cam').classList.toggle('ok', r.faceOk);
+
+  // face gate
+  if (r.faceOk) { faceOkMs += dt; faceLostMs = 0; if (!gateOpen && faceOkMs >= 800) openGate(); }
+  else { faceLostMs += dt; faceOkMs = 0; if (gateOpen && faceLostMs >= 1200) closeGate(); }
+
+  // chew timer
+  if (r.faceOk && r.sig !== null) {
+    const cr = chew.push(now, r.sig, S.chew);
     chewCount += cr.newChews;
     if (cr.chewing) { chewTotalMs += dt; chewStreakMs += dt; } else { chewStreakMs = 0; }
-  } else { chewStreakMs = 0; }
+  } else {
+    chewStreakMs = 0;
+    if (faceLostMs > 1000) chew.reset();
+  }
   updateChewUI(true);
+  $('debug').textContent = r.info + ' | chew amp ' + chew.amp.toFixed(3) + ' (min ' + S.chew + ') | ' + fps.toFixed(0) + ' fps' + (r.face && !r.faceOk ? ' | face cut off' : '');
+
   const looking = r.looking;
   $('dot').className = 'dot ' + (looking ? 'on' : 'away');
 
@@ -368,6 +457,11 @@ function tick() {
     if (!looking) awayMs += dt; else awayMs = 0;
     $('statusText').innerHTML = '<b>Eat time.</b> Look away ' + Math.max(0, S.resume - awayMs / 1000).toFixed(0) + 's more to resume';
     if (awayMs >= S.resume * 1000) hideOverlay();
+    return;
+  }
+  if (!gateOpen) {
+    lookMs = 0;
+    $('statusText').textContent = r.faceOk ? 'Face found, starting soon' : 'Show your whole face to play';
     return;
   }
   if (!isPlaying()) {
@@ -387,6 +481,7 @@ document.addEventListener('visibilitychange', async () => {
     try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
 });
+try { if (window.lucide) lucide.createIcons(); } catch (e) {}
 </script>
 </body>
 </html>
