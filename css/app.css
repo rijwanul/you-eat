@@ -65,7 +65,7 @@ header { display:flex; align-items:center; gap:8px; padding:10px 14px; }
 .full p { color:var(--muted); font-size:16px; line-height:1.45; margin:0 0 12px; }
 .full svg.big { width:68px; height:68px; color:var(--accent); }
 #picker { z-index:80; align-items:flex-start; }
-#gate { z-index:90; } #overlay { z-index:300; } #setup { z-index:340; } #welcome { z-index:350; }
+#gate { z-index:90; } #overlay { z-index:300; } #setup { z-index:340; } #train { z-index:345; align-items:flex-start; } #welcome { z-index:350; }
 #gateCamSlot { display:none; }
 #gateCamSlot.on { display:block; }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -223,3 +223,26 @@ details.tip summary { cursor:pointer; font-weight:600; }
 details.tip ol { padding-left:20px; line-height:1.45; margin:8px 0; }
 details.tip a { color:var(--accent); font-size:14px; }
 .vcard .add { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--accent); margin-top:4px; }
+
+/* ---------- training ---------- */
+.tstate { display:none; }
+.tstate.active { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; }
+.tstate h2 { font-size:26px; margin:6px 0 0; }
+.tstate p { color:var(--muted); font-size:16px; line-height:1.45; margin:0 0 6px; }
+.tstate svg.big { width:64px; height:64px; color:var(--accent); }
+#trainIcon svg { width:88px; height:88px; color:var(--accent); }
+#train .bar { width:min(360px,100%); height:10px; border-radius:5px; background:var(--card2); overflow:hidden; }
+#trainFill { height:100%; width:0; background:var(--accent); transition:width .2s linear; }
+#trainSub { font-weight:600; color:var(--text); }
+.bigscore { font-size:64px; font-weight:700; color:var(--accent); line-height:1; }
+.trows { list-style:none; margin:8px 0; padding:0; width:100%; display:grid; gap:6px; text-align:left; }
+.trows li { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px; padding:8px 12px; }
+.trows li span { flex:1; } .trows li b { font-variant-numeric:tabular-nums; }
+.trows li.good b { color:#3fb950; } .trows li.mid b { color:#d29922; } .trows li.bad b { color:#f85149; }
+.trows li svg { width:18px; height:18px; color:var(--muted); }
+#train .big { width:min(420px,100%); }
+@media (orientation:landscape) and (max-height:520px) {
+  .tstate h2 { font-size:20px; } #trainIcon svg { width:56px; height:56px; } .bigscore { font-size:44px; }
+  .trows { grid-template-columns:1fr 1fr; }
+}
+.muted { color:var(--muted); font-size:14px; }

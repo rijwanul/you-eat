@@ -192,6 +192,7 @@
       <button class="tab active" data-tab="general"><i data-lucide="sliders-horizontal"></i><span data-i18n="tabGeneral"></span></button>
       <button class="tab" data-tab="videos"><i data-lucide="film"></i><span data-i18n="tabVideos"></span></button>
       <button class="tab" data-tab="guard"><i data-lucide="shield-check"></i><span data-i18n="tabGuard"></span></button>
+      <button class="tab" data-tab="train"><i data-lucide="graduation-cap"></i><span data-i18n="tabTrain"></span></button>
       <button class="tab" data-tab="camera"><i data-lucide="camera"></i><span data-i18n="tabCamera"></span></button>
       <button class="tab" data-tab="chew"><i data-lucide="timer"></i><span data-i18n="tabChew"></span></button>
     </div>
@@ -241,6 +242,15 @@
       <label class="field"><span data-i18n="guardGrace"></span><input type="number" id="sGrace" min="1" max="30"><p class="help" data-i18n="guardGraceHelp"></p></label>
     </div>
 
+    <div class="pane" id="pane-train">
+      <div class="card-box">
+        <h3 data-i18n="trainTitle"></h3>
+        <p class="help" data-i18n="trainText"></p>
+        <p id="trainLast" class="help"></p>
+        <button id="trainBtn" class="primary big"><i data-lucide="play"></i><span data-i18n="trainStartBtn"></span></button>
+      </div>
+    </div>
+
     <div class="pane" id="pane-camera">
       <h4 data-i18n="camPreviewTitle"></h4>
       <div id="setCamSlot"><span id="camOffText" data-i18n="camOff"></span></div>
@@ -268,6 +278,47 @@
   </div>
 </div>
 
+<div id="train" class="full">
+  <div class="sinner">
+    <div class="shead">
+      <span></span>
+      <div class="sdots"><span id="trainCount"></span></div>
+      <button id="trainClose" class="iconbtn ghost" data-i18n-aria="closeAria"><i data-lucide="x"></i></button>
+    </div>
+    <div class="sbody">
+      <section class="tstate center active" data-ts="intro">
+        <i data-lucide="graduation-cap" class="big"></i>
+        <h2 data-i18n="trainTitle"></h2>
+        <p data-i18n="trainText"></p>
+        <button id="trainStart" class="primary big" data-i18n="trainStartBtn"></button>
+      </section>
+      <section class="tstate center" data-ts="run">
+        <div id="trainIcon"></div>
+        <h2 id="trainLabel"></h2>
+        <p id="trainHelp"></p>
+        <div class="bar"><div id="trainFill"></div></div>
+        <p id="trainSub" class="sub"></p>
+      </section>
+      <section class="tstate center" data-ts="result">
+        <div class="muted" data-i18n="trainScoreLabel"></div>
+        <div id="trainScore" class="bigscore"></div>
+        <p id="trainVerdict"></p>
+        <ul id="trainRows" class="trows"></ul>
+        <p id="trainChewNote" class="err"></p>
+        <button id="trainSave" class="primary big" data-i18n="trainSave"></button>
+        <button id="trainRetry" class="big" data-i18n="trainRetry"></button>
+        <button id="trainDiscard" class="big ghost" data-i18n="trainDiscard"></button>
+      </section>
+      <section class="tstate center" data-ts="fail">
+        <i data-lucide="alert-circle" class="big"></i>
+        <h2 data-i18n="trainFailTitle"></h2>
+        <p data-i18n="trainFailText"></p>
+        <button id="trainFailRetry" class="primary big" data-i18n="tryAgain"></button>
+      </section>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="js/strings.js"></script>
@@ -277,6 +328,7 @@
 <script src="js/settings-ui.js"></script>
 <script src="js/videos.js"></script>
 <script src="js/setup.js"></script>
+<script src="js/training.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
