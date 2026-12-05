@@ -157,10 +157,10 @@ async function startGuard() {
   $('statusText').textContent = t('loadingModel');
   try {
     if (!landmarker) {
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-      const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      const vision = await import(new URL('vendor/mediapipe/vision_bundle.mjs', document.baseURI).href);
+      const fileset = await vision.FilesetResolver.forVisionTasks('vendor/mediapipe/wasm');
       landmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' },
+        baseOptions: { modelAssetPath: 'models/face_landmarker.task' },
         runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true
       });
     }
@@ -298,6 +298,7 @@ $('welcomeBtn').onclick = async () => {
   if (await setupPin({ cancelable: false })) { $('welcome').classList.remove('show'); openSetup('first'); }
 };
 function boot() {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   applyStrings(); applyTheme();
   $('statusText').textContent = t('guardOff');
   updateChewUI(false); updateCalBtn();

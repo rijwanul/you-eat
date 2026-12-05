@@ -9,7 +9,14 @@
   /* apply the saved theme before the first paint */
   try { var o = JSON.parse(localStorage.getItem('eatmode') || '{}'); if (o.theme) document.documentElement.dataset.theme = o.theme; } catch (e) {}
 </script>
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="You Eat">
+<meta name="description" content="A kid-friendly video player that asks your child to eat when they stare at the screen too long. Everything runs on the device.">
+<script src="vendor/lucide/lucide.min.js"></script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
