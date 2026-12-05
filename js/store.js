@@ -1,6 +1,6 @@
 /* Settings, theme and the parental code. Everything is stored on this device only. */
 const $ = id => document.getElementById(id);
-const DEFAULTS = { v: 4, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cal: null, key: '', theme: 'default' };
+const DEFAULTS = { v: 5, limit: 90, resume: 4, sens: 0.78, chew: 0.02, grace: 5, cals: {}, onboarded: false, video: 'F4hB1CemnmI', key: '', theme: 'default' };
 
 function loadSettings() {
   let o = {};
@@ -8,11 +8,19 @@ function loadSettings() {
   const s = Object.assign({}, DEFAULTS, o);
   if (!o.v || o.v < 2) s.chew = DEFAULTS.chew;     // older chew value used a different scale
   if (!o.v || o.v < 3) s.sens = DEFAULTS.sens;     // more forgiving default for looking down at the screen
+  if (s.cal) { s.cals = Object.assign({}, s.cals); if (!s.cals.portrait) s.cals.portrait = s.cal; }   // older single calibration
+  delete s.cal;
+  s.cals = s.cals || {};
   s.v = DEFAULTS.v;
   return s;
 }
 let S = loadSettings();
 function saveS() { try { localStorage.setItem('eatmode', JSON.stringify(S)); } catch (e) {} }
+
+/* calibration is kept separately for portrait and landscape, because the camera sits in a different place */
+function curOrient() { return (window.matchMedia && matchMedia('(orientation: landscape)').matches) ? 'landscape' : 'portrait'; }
+function getCal() { return S.cals[curOrient()] || null; }
+function setCal(c) { if (c) S.cals[curOrient()] = c; else delete S.cals[curOrient()]; saveS(); }
 
 function applyTheme() {
   document.documentElement.dataset.theme = S.theme || 'default';

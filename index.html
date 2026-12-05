@@ -26,6 +26,7 @@
       <button id="guardBtn" class="primary big"><i data-lucide="camera"></i><span id="guardLabel" data-i18n="start"></span></button>
       <div id="status"><span class="dot" id="dot"></span><span id="statusText"></span></div>
       <div id="progress"><div id="bar-fill"></div></div>
+      <p id="calHint" class="help" style="display:none" data-i18n="calHint"></p>
     </aside>
   </main>
 </div>
@@ -53,6 +54,87 @@
       <h2 data-i18n="eatTitle"></h2>
       <p data-i18n="eatText"></p>
       <button id="resumeBtn" class="ghost"><i data-lucide="lock"></i><span data-i18n="resumeNow"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- guided setup: camera, placement, calibration, video, start -->
+<div id="setup" class="full">
+  <div class="sinner">
+    <div class="shead">
+      <button id="setupBack" class="iconbtn ghost" data-i18n-aria="back"><i data-lucide="chevron-left"></i></button>
+      <div class="sdots"><span id="setupStepOf"></span><div id="setupDots"></div></div>
+      <button id="setupClose" class="iconbtn ghost" data-i18n-aria="closeAria"><i data-lucide="x"></i></button>
+    </div>
+    <div class="sbody">
+
+      <section class="step center" data-step="camera">
+        <i data-lucide="camera" class="big"></i>
+        <h2 data-i18n="stepCamTitle"></h2>
+        <p data-i18n="stepCamText"></p>
+        <p class="err" id="camErr"></p>
+        <button id="camAllow" class="primary big"><span id="camAllowLabel" data-i18n="stepCamBtn"></span></button>
+      </section>
+
+      <section class="step split" data-step="place">
+        <div class="pv"><div id="setupCamSlot"><div class="faceguide"></div></div></div>
+        <div class="tx">
+          <h2 data-i18n="stepPlaceTitle"></h2>
+          <p data-i18n="stepPlaceText"></p>
+          <p class="err" id="placeErr"></p>
+          <ul class="checks">
+            <li id="chkFace"><i data-lucide="check"></i><span data-i18n="chkFace"></span></li>
+            <li id="chkDist"><i data-lucide="check"></i><span id="chkDistText" data-i18n="chkDist"></span></li>
+            <li id="chkLight"><i data-lucide="check"></i><span id="chkLightText" data-i18n="chkLight"></span></li>
+          </ul>
+          <button id="placeNext" class="primary big" disabled data-i18n="cont"></button>
+        </div>
+      </section>
+
+      <section class="step center" data-step="calibrate">
+        <div class="cs" data-cs="saved">
+          <i data-lucide="check" class="big"></i><h2 data-i18n="calSavedTitle"></h2><p id="calSavedText"></p>
+          <button id="calSavedNext" class="primary big" data-i18n="cont"></button>
+          <button id="calRedo" class="ghost"><i data-lucide="lock"></i><span data-i18n="recalParentBtn"></span></button>
+        </div>
+        <div class="cs" data-cs="parent">
+          <i data-lucide="lock" class="big"></i><h2 data-i18n="calParentTitle"></h2><p id="calParentText"></p>
+          <button id="calParentGo" class="primary big"><i data-lucide="lock"></i><span data-i18n="calParentBtn"></span></button>
+        </div>
+        <div class="cs" data-cs="intro">
+          <i data-lucide="crosshair" class="big"></i><h2 data-i18n="stepCalTitle"></h2><p data-i18n="stepCalText"></p>
+          <button id="calStart" class="primary big" data-i18n="calStartBtn"></button>
+        </div>
+        <div class="cs" data-cs="running">
+          <h2 data-i18n="calRunning"></h2>
+          <div id="calStage"><div id="calRect"></div><div id="calDot"></div><div id="calPointer"><i data-lucide="pointer"></i></div></div>
+          <div id="calBar"><div id="calBarFill"></div></div>
+        </div>
+        <div class="cs" data-cs="done">
+          <i data-lucide="check" class="big"></i><h2 data-i18n="calDoneTitle"></h2><p id="calDoneText"></p>
+          <button id="calDoneNext" class="primary big" data-i18n="cont"></button>
+        </div>
+        <div class="cs" data-cs="fail">
+          <i data-lucide="circle-alert" class="big"></i><h2 data-i18n="calFailTitle"></h2><p data-i18n="calFailText"></p>
+          <button id="calRetry" class="primary big" data-i18n="tryAgain"></button>
+        </div>
+      </section>
+
+      <section class="step center" data-step="video">
+        <h2 data-i18n="stepVideoTitle"></h2>
+        <p data-i18n="stepVideoText"></p>
+        <div id="setupVideos"></div>
+        <button id="videoNext" class="primary big" data-i18n="cont"></button>
+      </section>
+
+      <section class="step center" data-step="ready">
+        <i data-lucide="utensils" class="big"></i>
+        <h2 data-i18n="stepReadyTitle"></h2>
+        <p data-i18n="stepReadyText"></p>
+        <div id="readyVideo"></div>
+        <button id="readyGo" class="primary big"><span data-i18n="readyGo"></span></button>
+      </section>
+
     </div>
   </div>
 </div>
@@ -168,6 +250,8 @@
 <script src="js/pin.js"></script>
 <script src="js/detector.js"></script>
 <script src="js/settings-ui.js"></script>
+<script src="js/videos.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

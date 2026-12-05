@@ -28,7 +28,7 @@ function closeGate() {
   showGate();
 }
 $('gateBtn').onclick = async () => {
-  if (guardOn) { if (await requirePin()) stopGuard(); } else startGuard();
+  if (guardOn) { if (await requirePin()) stopGuard(); } else openSetup(S.onboarded ? 'session' : 'first');
 };
 
 /* The camera preview is parked invisibly most of the time, so the face tracker keeps getting frames.
@@ -37,10 +37,12 @@ function updateCamPlacement() {
   const cam = $('cam');
   let target = null;
   if (camStream) {
-    if (settingsOpen && activeTab === 'camera') target = $('setCamSlot');
+    if (setupCamWanted()) target = $('setupCamSlot');
+    else if (settingsOpen && activeTab === 'camera') target = $('setCamSlot');
     else if ($('gate').classList.contains('show')) target = $('gateCamSlot');
   }
   $('gateCamSlot').classList.toggle('on', !!target && target.id === 'gateCamSlot');
+  $('setupCamSlot').classList.toggle('on', !!target && target.id === 'setupCamSlot');
   $('gateIcon').style.display = (target && target.id === 'gateCamSlot') ? 'none' : '';
   $('camOffText').style.display = camStream ? 'none' : '';
   const dest = target || document.body;
@@ -121,17 +123,13 @@ function drawChew() {
 }
 function resetChew() { chewTotalMs = 0; chewStreakMs = 0; chewCount = 0; chew.reset(); updateChewUI(guardOn); }
 
-/* ---------- calibration: record the normal pose while looking at the screen ---------- */
-let calib = null;
-const median = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
-function startCalibration() { calib = { end: performance.now() + 3000, yaw: [], pitch: [], eye: [] }; }
-
 /* ---------- camera + MediaPipe ---------- */
-let landmarker = null, wakeLock = null, lastT = 0, loopTimer = null, fps = 0;
+let landmarker = null, wakeLock = null, lastT = 0, loopTimer = null, fps = 0, lastStartError = '';
 const TICK = 100;
 
 async function startGuard() {
-  if (guardOn || camStarting) return;
+  if (guardOn) return true;
+  if (camStarting) return false;
   camStarting = true; showGate();
   $('statusText').textContent = t('loadingModel');
   try {
@@ -154,10 +152,12 @@ async function startGuard() {
   } catch (e) {
     camStarting = false;
     $('statusText').textContent = t('startFailed', { msg: e.message });
+    lastStartError = e.message;
     refreshGate();
-    return;
+    return false;
   }
   loopTimer = setInterval(tick, TICK);
+  return true;
 }
 function stopGuard() {
   guardOn = false; clearInterval(loopTimer);
@@ -167,12 +167,15 @@ function stopGuard() {
   $('guardLabel').textContent = t('start');
   $('statusText').textContent = t('guardOff'); $('dot').className = 'dot';
   $('bar-fill').style.width = '0'; $('debug').textContent = '';
-  chewStreakMs = 0; chew.reset(); calib = null; updateChewUI(false);
-  if (gateOpen) closeGate(); else refreshGate();
+  chewStreakMs = 0; chew.reset(); updateChewUI(false); $('calHint').style.display = 'none';
+  if (gateOpen) {   // only interrupt the screen if a video was actually playing
+    gateOpen = false;
+    if (isPlaying()) { player.pauseVideo(); pausedByGate = true; showGate(); }
+  } else refreshGate();
   updateCamPlacement();
 }
 $('guardBtn').onclick = async () => {
-  if (guardOn) { if (await requirePin()) stopGuard(); } else startGuard();
+  if (guardOn) { if (await requirePin()) stopGuard(); } else openSetup(S.onboarded ? 'session' : 'first');
 };
 
 function bs(res, name) {
@@ -193,8 +196,9 @@ function detect() {
   const pitch = (nose.y - top.y) / (chin.y - top.y);
   const eyeDown = (bs(res, 'eyeLookDownLeft') + bs(res, 'eyeLookDownRight')) / 2;
   const jaw = bs(res, 'jawOpen');
+  const cal = getCal();
   let looking;
-  if (S.cal) looking = faceOk && Math.abs(yaw - S.cal.yaw) <= 0.15 && pitch <= S.cal.pitch + 0.06 && eyeDown <= S.cal.eyeDown + 0.25;
+  if (cal) looking = faceOk && Math.abs(yaw - cal.yaw) <= (cal.tolYaw || 0.15) && pitch <= cal.pitch + (cal.tolPitch || 0.06) && eyeDown <= cal.eyeDown + (cal.tolEye || 0.25);
   else looking = faceOk && yaw > 0.2 && yaw < 0.8 && pitch <= S.sens && eyeDown <= 0.7;
   // jaw signal: chin-to-nose distance relative to eye distance (works with a closed mouth), plus jawOpen
   const e1 = L[33], e2 = L[263];
@@ -202,9 +206,9 @@ function detect() {
   const chinD = Math.hypot((chin.x - nose.x) * vw, (chin.y - nose.y) * vh);
   const sig = chinD / eyeD + 0.5 * jaw;
   return {
-    face: true, faceOk, looking, sig, yaw, pitch, eyeDown,
+    face: true, faceOk, looking, sig, yaw, pitch, eyeDown, faceW: maxX - minX,
     info: 'yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2) + ' eyeDown ' + eyeDown.toFixed(2) + ' jaw ' + jaw.toFixed(2) +
-      (S.cal ? ' | cal yaw ' + S.cal.yaw.toFixed(2) + ' pitch ' + S.cal.pitch.toFixed(2) + ' eyeDown ' + S.cal.eyeDown.toFixed(2) : ' | not calibrated')
+      (cal ? ' | cal(' + curOrient() + ') yaw ' + cal.yaw.toFixed(2) + ' pitch ' + cal.pitch.toFixed(2) + ' eyeDown ' + cal.eyeDown.toFixed(2) : ' | not calibrated for ' + curOrient())
   };
 }
 
@@ -234,23 +238,11 @@ function tick() {
     $('debug').textContent = r.info + ' | chew amp ' + chew.amp.toFixed(3) + ' (min ' + S.chew + ') | ' + fps.toFixed(0) + ' fps' + (r.face && !r.faceOk ? ' | face cut off' : '');
   }
 
-  if (calib) {
-    if (r.faceOk) { calib.yaw.push(r.yaw); calib.pitch.push(r.pitch); calib.eye.push(r.eyeDown); }
-    const left = Math.max(0, Math.ceil((calib.end - now) / 1000));
-    $('statusText').innerHTML = '<b>' + t('calibrating') + '</b> ' + t('calibratingHelp', { n: left });
-    if (now >= calib.end) {
-      if (calib.yaw.length >= 10) {
-        S.cal = { yaw: median(calib.yaw), pitch: median(calib.pitch), eyeDown: median(calib.eye) };
-        saveS(); updateCalBtn();
-        $('statusText').textContent = t('calibrated');
-      } else { $('statusText').textContent = t('calibrationFailed'); }
-      calib = null;
-    }
-    return;
-  }
+  if (setupActive) { setupTick(r, now); if (calibActive()) return; }
 
   const looking = r.looking;
   $('dot').className = 'dot ' + (looking ? 'on' : 'away');
+  $('calHint').style.display = getCal() ? 'none' : '';
 
   if (overlayOn) {
     if (!looking) awayMs += dt; else awayMs = 0;
@@ -279,7 +271,7 @@ document.addEventListener('visibilitychange', async () => {
 /* ---------- start-up ---------- */
 $('lockBtn').onclick = async () => { if (await requirePin()) openSettings(); };
 $('welcomeBtn').onclick = async () => {
-  if (await setupPin({ cancelable: false })) $('welcome').classList.remove('show');
+  if (await setupPin({ cancelable: false })) { $('welcome').classList.remove('show'); openSetup('first'); }
 };
 function boot() {
   applyStrings(); applyTheme();

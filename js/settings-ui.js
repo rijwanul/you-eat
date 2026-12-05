@@ -23,7 +23,7 @@ function selectTab(name) {
   if (name === 'chew') updateChewUI(guardOn);
   updateCamPlacement();
 }
-function updateCalBtn() { $('calLabel').textContent = S.cal ? t('recalibrate') : t('calibrate'); }
+function updateCalBtn() { $('calLabel').textContent = getCal() ? t('recalibrate') : t('calibrate'); }
 function markTheme() { document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('active', b.dataset.theme === (S.theme || 'default'))); }
 function fillSettings() {
   $('sLimit').value = S.limit; $('sResume').value = S.resume; $('sGrace').value = S.grace;
@@ -58,9 +58,9 @@ $('changePin').onclick = async () => {
 };
 $('calBtn').onclick = () => {
   if (!guardOn) { toast(t('needStartFirst')); return; }
-  closeSettings(); startCalibration();
+  closeSettings(); openSetup('calibrate');
 };
-$('clearCal').onclick = () => { S.cal = null; saveS(); updateCalBtn(); toast(t('calCleared')); };
+$('clearCal').onclick = () => { setCal(null); updateCalBtn(); toast(t('calCleared')); };
 $('testBtn').onclick = () => { closeSettings(); showOverlay(); };
 $('chewReset').onclick = () => resetChew();
 
@@ -70,7 +70,7 @@ function extractId(txt) {
   if (m) return m[1];
   return /^[A-Za-z0-9_-]{11}$/.test(txt) ? txt : null;
 }
-function playFromSettings(id) { closeSettings(); playVideo(id); }
+function playFromSettings(id) { S.video = id; saveS(); closeSettings(); playVideo(id); }
 function renderResults(items) {
   const g = $('grid'); g.innerHTML = '';
   items.forEach(v => {
